@@ -1,0 +1,93 @@
+/* Colours that differ between the themes. The name is set on <html data-theme>. */
+
+:root[data-theme='excel'] {
+  --mantine-color-body: #ffffff;
+  --mantine-color-default-border: #d4d4d4;
+  --mantine-color-default-hover: #f2f2f2;
+  --mantine-color-dimmed: #605e5c;
+
+  --app-header-bg: #107c41;
+  --app-header-text: #ffffff;
+  --app-header-hover: #0e6c39;
+  --app-navbar-bg: #f3f2f1;
+  --app-main-bg: #ffffff;
+  --app-surface-bg: #ffffff;
+  --app-head-cell-bg: #f2f2f2;
+  --app-active-bg: #d3eadd;
+  --app-active-text: #0a5c30;
+
+  /* Excel's "neutral", "good" and "bad" cell styles. */
+  --lesson-planned-bg: #ddebf7;
+  --lesson-planned-text: #1f4e78;
+  --lesson-planned-border: #5b9bd5;
+  --lesson-done-bg: #c6efce;
+  --lesson-done-text: #006100;
+  --lesson-done-border: #70ad47;
+  --lesson-cancelled-bg: #ededed;
+  --lesson-cancelled-text: #595959;
+  --lesson-cancelled-border: #a5a5a5;
+}
+
+:root[data-theme='pink'] {
+  --mantine-color-body: #fffafc;
+  --mantine-color-default-border: #f3d3df;
+  --mantine-color-default-hover: #fdeaf1;
+  --mantine-color-dimmed: #8a6676;
+
+  --app-header-bg: #f9cfdd;
+  --app-header-text: #6d2848;
+  --app-header-hover: #f6bdd2;
+  --app-navbar-bg: #fdeef4;
+  --app-main-bg: #fff7fa;
+  --app-surface-bg: #ffffff;
+  --app-head-cell-bg: #fdeaf1;
+  --app-active-bg: #f9cfdd;
+  --app-active-text: #6d2848;
+
+  --lesson-planned-bg: #e8defa;
+  --lesson-planned-text: #4c3575;
+  --lesson-planned-border: #b9a0e3;
+  --lesson-done-bg: #d5f0e0;
+  --lesson-done-text: #23603f;
+  --lesson-done-border: #8fcfaa;
+  --lesson-cancelled-bg: #f1e9ec;
+  --lesson-cancelled-text: #75636a;
+  --lesson-cancelled-border: #cdbcc3;
+}
+
+.mantine-AppShell-header {
+  background: var(--app-header-bg);
+  color: var(--app-header-text);
+}
+
+.mantine-AppShell-header .mantine-Button-root {
+  /* Mantine sets its button variables inline, so set the properties themselves. */
+  color: var(--app-header-text);
+}
+
+.mantine-AppShell-header .mantine-Button-root:hover {
+  background: var(--app-header-hover);
+}
+
+.mantine-AppShell-header .mantine-Burger-root {
+  --burger-color: var(--app-header-text);
+}
+
+.mantine-AppShell-navbar {
+  background: var(--app-navbar-bg);
+}
+
+.mantine-AppShell-main {
+  background: var(--app-main-bg);
+}
+
+.mantine-Paper-root {
+  background-color: var(--app-surface-bg);
+}
+
+.mantine-NavLink-root[data-active] {
+  --nl-bg: var(--app-active-bg);
+  --nl-hover: var(--app-active-bg);
+  --nl-color: var(--app-active-text);
+  font-weight: 700;
+}

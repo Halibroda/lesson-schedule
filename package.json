@@ -19,6 +19,8 @@
     "deploy": "npm run build && firebase deploy --only hosting,firestore"
   },
   "dependencies": {
+    "@fontsource/carlito": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0",
     "@fullcalendar/core": "~6.1.22",
     "@fullcalendar/daygrid": "~6.1.22",
     "@fullcalendar/interaction": "~6.1.22",

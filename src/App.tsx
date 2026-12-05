@@ -1,10 +1,11 @@
-import { AppShell, Burger, Button, Group, Loader, NavLink, Title } from '@mantine/core';
+import { AppShell, Box, Burger, Button, Group, Loader, NavLink, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
 import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { extendAllSeries } from './data/lessons';
 import { auth } from './lib/firebase';
+import { ThemeSwitch } from './theme/ThemeSwitch';
 
 // Sections are loaded separately to make the first load faster.
 const SchedulePage = lazy(() =>
@@ -63,6 +64,9 @@ export function App() {
             onClick={close}
           />
         ))}
+        <Box mt="auto">
+          <ThemeSwitch />
+        </Box>
       </AppShell.Navbar>
       <AppShell.Main>
         <Suspense fallback={<Loader aria-label="Loading" />}>

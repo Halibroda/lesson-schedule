@@ -3,6 +3,27 @@
   --fc-page-bg-color: var(--mantine-color-body);
   --fc-neutral-bg-color: var(--mantine-color-default-hover);
   --fc-list-event-hover-bg-color: var(--mantine-color-default-hover);
+  --fc-today-bg-color: color-mix(in srgb, var(--app-active-bg) 40%, transparent);
+  --fc-button-bg-color: var(--mantine-primary-color-filled);
+  --fc-button-border-color: var(--mantine-primary-color-filled);
+  --fc-button-hover-bg-color: var(--mantine-primary-color-filled-hover);
+  --fc-button-hover-border-color: var(--mantine-primary-color-filled-hover);
+  --fc-button-active-bg-color: var(--app-active-text);
+  --fc-button-active-border-color: var(--mantine-primary-color-filled-hover);
+}
+
+.fc .fc-button {
+  border-radius: var(--mantine-radius-default);
+}
+
+.fc .fc-button-group > .fc-button:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.fc .fc-button-group > .fc-button:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .fc .fc-toolbar-title {
@@ -14,18 +35,21 @@
 }
 
 .fc .lesson-planned {
-  --fc-event-bg-color: var(--mantine-color-blue-7);
-  --fc-event-border-color: var(--mantine-color-blue-7);
+  --fc-event-bg-color: var(--lesson-planned-bg);
+  --fc-event-border-color: var(--lesson-planned-border);
+  --fc-event-text-color: var(--lesson-planned-text);
 }
 
 .fc .lesson-done {
-  --fc-event-bg-color: var(--mantine-color-green-8);
-  --fc-event-border-color: var(--mantine-color-green-8);
+  --fc-event-bg-color: var(--lesson-done-bg);
+  --fc-event-border-color: var(--lesson-done-border);
+  --fc-event-text-color: var(--lesson-done-text);
 }
 
 .fc .lesson-cancelled {
-  --fc-event-bg-color: var(--mantine-color-gray-6);
-  --fc-event-border-color: var(--mantine-color-gray-6);
+  --fc-event-bg-color: var(--lesson-cancelled-bg);
+  --fc-event-border-color: var(--lesson-cancelled-border);
+  --fc-event-text-color: var(--lesson-cancelled-text);
   text-decoration: line-through;
   opacity: 0.7;
 }
@@ -42,4 +66,14 @@
 
 .fc .fc-list-event.lesson-conflict {
   background: var(--mantine-color-red-light);
+}
+
+.fc .fc-daygrid-dot-event {
+  background: var(--fc-event-bg-color);
+  color: var(--fc-event-text-color);
+}
+
+.fc-theme-standard .fc-list-day-cushion,
+.fc .fc-col-header-cell {
+  background: var(--app-head-cell-bg);
 }

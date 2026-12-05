@@ -77,3 +77,40 @@
 .fc .fc-col-header-cell {
   background: var(--app-head-cell-bg);
 }
+
+/* Unpaid lesson: a crossed-out coin in a red badge. */
+.fc .fc-timegrid-event.lesson-unpaid .fc-event-main::after,
+.fc .fc-daygrid-event.lesson-unpaid::after,
+.fc .fc-list-event.lesson-unpaid .fc-list-event-title::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--unpaid-badge-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M14.5 9.5c-.5-.7-1.4-1-2.5-1-1.4 0-2.5.8-2.5 1.8 0 2.4 5 1.2 5 3.5 0 1-1.1 1.8-2.5 1.8-1.1 0-2-.4-2.5-1M12 7v1.5M12 15.5V17M4 4l16 16'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+.fc .fc-timegrid-event.lesson-unpaid .fc-event-main::after {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+}
+
+.fc .fc-daygrid-event.lesson-unpaid::after {
+  width: 14px;
+  height: 14px;
+  background-size: 11px;
+  margin-inline: auto 2px;
+  align-self: center;
+}
+
+.fc .fc-daygrid-block-event.lesson-unpaid {
+  display: flex;
+}
+
+.fc .fc-list-event.lesson-unpaid .fc-list-event-title::after {
+  display: inline-block;
+  margin-left: 8px;
+  vertical-align: middle;
+}

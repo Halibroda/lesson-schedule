@@ -26,6 +26,7 @@
   --lesson-cancelled-bg: #ededed;
   --lesson-cancelled-text: #595959;
   --lesson-cancelled-border: #a5a5a5;
+  --unpaid-badge-bg: #c00000;
 }
 
 :root[data-theme='pink'] {
@@ -53,6 +54,7 @@
   --lesson-cancelled-bg: #f1e9ec;
   --lesson-cancelled-text: #75636a;
   --lesson-cancelled-border: #cdbcc3;
+  --unpaid-badge-bg: #d6336c;
 }
 
 .mantine-AppShell-header {

@@ -8,11 +8,13 @@ import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { Alert, Button, Group, Stack, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
+import { useAllMoney } from '../data/money';
 import { saveLesson, useLessonsBetween } from '../data/lessons';
 import { useStudents } from '../data/students';
 import { conflictingIds } from '../domain/conflicts';
 import { kyivDate, ZONE } from '../domain/dates';
 import type { Lesson } from '../domain/types';
+import { unpaidLessonIds } from '../domain/unpaid';
 import { kyivTime } from './lessonForm';
 import { LessonModal, type Target } from './LessonModal';
 import './calendar.css';
@@ -34,10 +36,17 @@ export function SchedulePage() {
   const [moveFailed, setMoveFailed] = useState(false);
   const lessons = useLessonsBetween(range.from, range.to);
   const students = useStudents();
+  // Payment status depends on the whole history, not only the visible period.
+  const money = useAllMoney();
 
   const events = useMemo(() => {
     const names = new Map(students.data?.map((s) => [s.id, s.name]));
     const conflicts = conflictingIds(lessons.data ?? []);
+    // No marks until both are loaded, otherwise paid lessons would flash as unpaid.
+    const unpaid =
+      money.lessons.data && money.payments.data
+        ? unpaidLessonIds(money.lessons.data, money.payments.data)
+        : new Set<string>();
     return (lessons.data ?? []).map((lesson) => ({
       id: lesson.id,
       title:
@@ -48,11 +57,12 @@ export function SchedulePage() {
       classNames: [
         `lesson-${lesson.status}`,
         ...(conflicts.has(lesson.id) ? ['lesson-conflict'] : []),
+        ...(unpaid.has(lesson.id) ? ['lesson-unpaid'] : []),
       ],
       editable: lesson.status === 'planned',
       extendedProps: { lesson },
     }));
-  }, [lessons.data, students.data]);
+  }, [lessons.data, students.data, money.lessons.data, money.payments.data]);
 
   function datesSet({ start, end }: DatesSetArg) {
     setRange((current) =>
@@ -90,7 +100,7 @@ export function SchedulePage() {
         <Title order={2}>Schedule</Title>
         <Button onClick={() => setTarget(now())}>Add lesson</Button>
       </Group>
-      {(lessons.failed || students.failed) && (
+      {(lessons.failed || students.failed || money.lessons.failed || money.payments.failed) && (
         <Alert color="red">Could not load the schedule.</Alert>
       )}
       {moveFailed && <Alert color="red">Could not move the lesson.</Alert>}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lesson } from './testing';
-import { calendarLessons } from './visible';
+import { billingLessons, calendarLessons } from './visible';
 
 const students = [
   { id: 'a', archived: true },
@@ -20,5 +20,17 @@ describe('calendar lessons', () => {
 
   it('keeps a group lesson with an active student', () => {
     expect(shown('planned', { a: 1, b: 1 })).toBe(true);
+  });
+});
+
+describe('billing lessons', () => {
+  const lessons = [
+    lesson('2026-12-01', { a: 1 }),
+    lesson('2026-12-10', { a: 1 }, { status: 'planned' }),
+  ];
+
+  it('drops planned lessons only for an archived student', () => {
+    expect(billingLessons(lessons, { archived: true }).map((l) => l.id)).toEqual(['2026-12-01']);
+    expect(billingLessons(lessons, { archived: false })).toHaveLength(2);
   });
 });

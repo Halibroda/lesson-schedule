@@ -13,3 +13,8 @@ export function calendarLessons(
     (lesson) => lesson.status !== 'planned' || !lesson.studentIds.every((id) => archived.has(id)),
   );
 }
+
+/** Lessons to count money for one student: an archived one will not attend the planned ones. */
+export function billingLessons(lessons: Lesson[], student: Pick<Student, 'archived'>): Lesson[] {
+  return student.archived ? lessons.filter((lesson) => lesson.status !== 'planned') : lessons;
+}

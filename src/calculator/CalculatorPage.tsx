@@ -12,6 +12,7 @@ import { formatMoney } from '../domain/money';
 import { dueForPeriod, earnedInPeriod, type Due } from '../domain/period';
 import { horizonDate } from '../domain/schedule';
 import type { Lesson, Payment, Student } from '../domain/types';
+import { billingLessons } from '../domain/visible';
 
 export function CalculatorPage() {
   const today = kyivDate(new Date());
@@ -69,7 +70,7 @@ function Results({ students, lessons, payments, period }: ResultsProps) {
         chargesForStudent(lessons, student.id),
         payments.filter((p) => p.studentId === student.id),
       );
-      return { student, due: dueForPeriod(ledger, lessons, student.id, period) };
+      return { student, due: dueForPeriod(ledger, billingLessons(lessons, student), student.id, period) };
     })
     .filter((row) => row.due.total > 0);
   const earned = sorted.filter((s) => earnings.earnedByStudent[s.id]);

@@ -4,7 +4,7 @@
 
 ## Запуск локально
 
-Потрібні Node.js 22, Java і Firebase CLI.
+Потрібні Node.js 24, Java і Firebase CLI.
 
 ```bash
 npm install

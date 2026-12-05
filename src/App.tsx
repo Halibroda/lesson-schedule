@@ -1,6 +1,8 @@
-import { AppShell, Burger, Group, NavLink, Title } from '@mantine/core';
+import { AppShell, Burger, Button, Group, NavLink, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
+import { signOut } from 'firebase/auth';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { auth } from './lib/firebase';
 import { Placeholder } from './pages/Placeholder';
 
 const sections = [
@@ -20,9 +22,14 @@ export function App() {
       padding="md"
     >
       <AppShell.Header>
-        <Group h="100%" px="md">
-          <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
-          <Title order={3}>Розклад уроків</Title>
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+          <Group wrap="nowrap">
+            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
+            <Title order={3}>Розклад уроків</Title>
+          </Group>
+          <Button variant="subtle" onClick={() => signOut(auth)}>
+            Вийти
+          </Button>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs">

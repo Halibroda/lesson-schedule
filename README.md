@@ -20,9 +20,21 @@ npm run emulators
 npm run dev
 ```
 
+## Доступ
+
+Увійти можуть лише пошти зі списку `allowedUsers`. Коли емулятори запущені, додайте тестову:
+
+```bash
+npm run allow -- teacher@example.com
+```
+
+У вікні входу емулятора створіть тестовий акаунт із цією самою поштою.
+
+На справжньому проєкті документ `allowedUsers/<пошта малими літерами>` створюється вручну в консолі Firebase.
+
 ## Перевірки
 
-`npm run lint`, `npm test`, `npm run build`.
+`npm run lint`, `npm test`, `npm run test:rules`, `npm run build`.
 
 ## Продакшн
 

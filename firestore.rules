@@ -1,9 +1,106 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Доступ закрито повністю до етапу 2.
-    match /{document=**} {
-      allow read, write: if false;
+
+    function verified() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    // Доступ мають лише ті, чия пошта є в колекції allowedUsers.
+    function allowed() {
+      return verified()
+        && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email));
+    }
+
+    function data() {
+      return request.resource.data;
+    }
+
+    function isAmount(value) {
+      return value is int && value >= 0;
+    }
+
+    function validStudent() {
+      return data().keys().hasOnly(['name', 'contact', 'note', 'currency', 'pricing',
+          'defaultDurationMin', 'archived', 'createdAt'])
+        && data().name is string && data().name.size() > 0 && data().name.size() <= 200
+        && data().contact is string
+        && data().note is string
+        && data().currency == 'UAH'
+        && data().pricing.type == 'perLesson'
+        && isAmount(data().pricing.amountMinor)
+        && data().defaultDurationMin is int && data().defaultDurationMin > 0
+        && data().archived is bool
+        && data().createdAt is timestamp;
+    }
+
+    function validSeries() {
+      return data().keys().hasOnly(['participants', 'studentIds', 'weekday', 'startTime',
+          'durationMin', 'currency', 'startDate', 'endDate', 'generatedUntil'])
+        && data().participants is list && data().participants.size() > 0
+        && data().studentIds is list && data().studentIds.size() > 0
+        && data().weekday is int && data().weekday >= 1 && data().weekday <= 7
+        && data().startTime is string
+        && data().durationMin is int && data().durationMin > 0
+        && data().currency == 'UAH'
+        && data().startDate is string
+        && data().get('endDate', '') is string
+        && data().generatedUntil is string;
+    }
+
+    function validLesson() {
+      return data().keys().hasOnly(['seriesId', 'originalDate', 'startAt', 'durationMin',
+          'status', 'currency', 'participants', 'studentIds', 'isException', 'note'])
+        && data().get('seriesId', '') is string
+        && data().get('originalDate', '') is string
+        && data().startAt is timestamp
+        && data().durationMin is int && data().durationMin > 0
+        && data().status in ['planned', 'done', 'cancelled']
+        && data().currency == 'UAH'
+        && data().participants is map && data().participants.size() > 0
+        && data().studentIds is list && data().studentIds.size() > 0
+        && data().isException is bool
+        && data().note is string;
+    }
+
+    function validPayment() {
+      return data().keys().hasOnly(['studentId', 'amountMinor', 'currency', 'paidOn',
+          'note', 'createdAt'])
+        && data().studentId is string
+        && data().amountMinor is int && data().amountMinor > 0
+        && data().currency == 'UAH'
+        && data().paidOn is string
+        && data().note is string
+        && data().createdAt is timestamp;
+    }
+
+    // Список доступу редагується лише в консолі Firebase.
+    // Кожен бачить тільки запис про себе.
+    match /allowedUsers/{email} {
+      allow get: if verified() && request.auth.token.email == email;
+      allow list, write: if false;
+    }
+
+    match /students/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed() && validStudent();
+    }
+
+    match /series/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed() && validSeries();
+    }
+
+    match /lessons/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed() && validLesson();
+    }
+
+    match /payments/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed() && validPayment();
     }
   }
 }

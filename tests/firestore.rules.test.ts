@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  Timestamp,
+  type Firestore,
+} from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+const TEACHER = 'teacher@example.com';
+const STRANGER = 'stranger@example.com';
+
+const student = {
+  name: 'Тестовий учень',
+  contact: '',
+  note: '',
+  currency: 'UAH',
+  pricing: { type: 'perLesson', amountMinor: 50000 },
+  defaultDurationMin: 60,
+  archived: false,
+  createdAt: Timestamp.now(),
+};
+const series = {
+  participants: [{ studentId: 's1', priceMinor: 50000 }],
+  studentIds: ['s1'],
+  weekday: 1,
+  startTime: '15:00',
+  durationMin: 60,
+  currency: 'UAH',
+  startDate: '2026-12-07',
+  generatedUntil: '2027-03-07',
+};
+const lesson = {
+  startAt: Timestamp.now(),
+  durationMin: 60,
+  status: 'planned',
+  currency: 'UAH',
+  participants: { s1: { priceMinor: 50000, billable: true } },
+  studentIds: ['s1'],
+  isException: false,
+  note: '',
+};
+const payment = {
+  studentId: 's1',
+  amountMinor: 20000,
+  currency: 'UAH',
+  paidOn: '2026-12-05',
+  note: '',
+  createdAt: Timestamp.now(),
+};
+const valid = { students: student, series, lessons: lesson, payments: payment };
+
+let env: RulesTestEnvironment;
+
+function as(email: string, verified = true): Firestore {
+  return env
+    .authenticatedContext(email, { email, email_verified: verified })
+    .firestore() as unknown as Firestore;
+}
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-rules-test',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+  });
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'allowedUsers', TEACHER), {});
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+describe.each(Object.entries(valid))('колекція %s', (name, data) => {
+  it('дозволена користувачу зі списку', async () => {
+    const ref = doc(as(TEACHER), name, 'x');
+    await assertSucceeds(setDoc(ref, data));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(getDocs(collection(as(TEACHER), name)));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('закрита для інших', async () => {
+    const anonymous = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    for (const db of [anonymous, as(STRANGER), as(TEACHER, false)]) {
+      await assertFails(getDoc(doc(db, name, 'x')));
+      await assertFails(getDocs(collection(db, name)));
+      await assertFails(setDoc(doc(db, name, 'x'), data));
+      await assertFails(deleteDoc(doc(db, name, 'x')));
+    }
+  });
+
+  it('не приймає зайвих полів', async () => {
+    await assertFails(setDoc(doc(as(TEACHER), name, 'x'), { ...data, extra: 1 }));
+  });
+});
+
+describe('перевірка значень', () => {
+  it.each([
+    ['students', { ...student, name: '' }],
+    ['students', { ...student, pricing: { type: 'perLesson', amountMinor: 1.5 } }],
+    ['series', { ...series, weekday: 8 }],
+    ['lessons', { ...lesson, status: 'paid' }],
+    ['payments', { ...payment, amountMinor: -100 }],
+    ['payments', { ...payment, currency: 'USD' }],
+  ])('відхиляє некоректний запис у %s', async (name, data) => {
+    await assertFails(setDoc(doc(as(TEACHER), name, 'x'), data));
+  });
+});
+
+describe('allowedUsers', () => {
+  it('дозволяє прочитати лише свій запис', async () => {
+    await assertSucceeds(getDoc(doc(as(TEACHER), 'allowedUsers', TEACHER)));
+    await assertSucceeds(getDoc(doc(as(STRANGER), 'allowedUsers', STRANGER)));
+    await assertFails(getDoc(doc(as(STRANGER), 'allowedUsers', TEACHER)));
+    await assertFails(getDocs(collection(as(TEACHER), 'allowedUsers')));
+  });
+
+  it('не дозволяє змінювати список із застосунку', async () => {
+    await assertFails(setDoc(doc(as(STRANGER), 'allowedUsers', STRANGER), {}));
+    await assertFails(deleteDoc(doc(as(TEACHER), 'allowedUsers', TEACHER)));
+  });
+
+  it('інші колекції закриті навіть для користувача зі списку', async () => {
+    await assertFails(setDoc(doc(as(TEACHER), 'other', 'x'), {}));
+  });
+});

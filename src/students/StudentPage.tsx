@@ -1,13 +1,18 @@
 import { Alert, Anchor, Badge, Button, Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
+import { deletePayment } from '../data/payments';
 import { updateStudent, useStudentLessons, useStudentPayments, useStudents } from '../data/students';
+import { changeImpacts } from '../domain/change';
 import { chargesForStudent } from '../domain/charges';
 import { kyivDate } from '../domain/dates';
 import { buildLedger } from '../domain/ledger';
 import { formatMoney } from '../domain/money';
 import { priceFor } from '../domain/pricing';
 import { formatDate } from '../lib/format';
+import { PaymentModal } from '../payments/PaymentModal';
+import { PriceChangeModal } from './PriceChangeModal';
 import { StudentForm } from './StudentForm';
 
 export function StudentPage() {
@@ -16,7 +21,9 @@ export function StudentPage() {
   const lessons = useStudentLessons(id);
   const payments = useStudentPayments(id);
   const [editing, setEditing] = useState(false);
-  const [archiveFailed, setArchiveFailed] = useState(false);
+  const [dialog, setDialog] = useState<'payment' | 'price' | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const ledger = useMemo(
     () =>
@@ -39,14 +46,29 @@ export function StudentPage() {
     ledger?.charges.map((c) => [c.lessonId, formatDate(kyivDate(c.startAt))]),
   );
 
-  async function toggleArchive() {
-    setArchiveFailed(false);
+  async function run(action: () => Promise<void>, message: string) {
+    setFailure(null);
     try {
-      await updateStudent(id, { archived: !student!.archived });
+      await action();
     } catch (error) {
       console.error(error);
-      setArchiveFailed(true);
+      setFailure(message);
     }
+  }
+
+  const toggleArchive = () =>
+    run(() => updateStudent(id, { archived: !student.archived }), 'Не вдалося змінити архів.');
+
+  function askDeletePayment(paymentId: string, label: string) {
+    setConfirmation({
+      title: 'Видалити платіж?',
+      message: label,
+      impacts: changeImpacts(
+        [{ studentId: id, lessons: lessons.data!, payments: payments.data! }],
+        { deletePaymentId: paymentId },
+      ),
+      action: () => void run(() => deletePayment(paymentId), 'Не вдалося видалити платіж.'),
+    });
   }
 
   return (
@@ -68,7 +90,13 @@ export function StudentPage() {
           </Button>
         </Group>
       </Group>
-      {archiveFailed && <Alert color="red">Не вдалося змінити архів.</Alert>}
+      {failure && <Alert color="red">{failure}</Alert>}
+      <Group>
+        <Button onClick={() => setDialog('payment')}>Внести платіж</Button>
+        <Button variant="default" onClick={() => setDialog('price')}>
+          Нова ціна з дати
+        </Button>
+      </Group>
 
       <div>
         {student.contact && <Text>{student.contact}</Text>}
@@ -120,12 +148,39 @@ export function StudentPage() {
                       .join(', ')}`}
               </Text>
               {payment.note && <Text size="sm">{payment.note}</Text>}
+              <Button
+                variant="subtle"
+                color="red"
+                size="compact-sm"
+                mt={4}
+                onClick={() =>
+                  askDeletePayment(
+                    payment.id,
+                    `${formatDate(payment.paidOn)}, ${money(payment.amountMinor)}`,
+                  )
+                }
+              >
+                Видалити
+              </Button>
             </Paper>
           ))}
         </>
       )}
 
       {editing && <StudentForm student={student} onClose={() => setEditing(false)} />}
+      {dialog === 'payment' && (
+        <PaymentModal studentId={id} studentName={student.name} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'price' && (
+        <PriceChangeModal student={student} onClose={() => setDialog(null)} />
+      )}
+      {confirmation && (
+        <ImpactDialog
+          confirmation={confirmation}
+          nameOf={() => student.name}
+          onClose={() => setConfirmation(null)}
+        />
+      )}
     </Stack>
   );
 }

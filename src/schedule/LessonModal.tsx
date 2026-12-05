@@ -1,5 +1,6 @@
 import {
   Alert,
+  Badge,
   Button,
   Checkbox,
   Group,
@@ -14,19 +15,25 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useState } from 'react';
+import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
 import {
   changeSeriesFrom,
   createSeries,
   deleteLesson,
   getSeries,
+  loadStudentData,
   newLessonId,
   saveLesson,
   stopSeriesFrom,
 } from '../data/lessons';
-import { cancelLesson } from '../domain/charges';
+import { changeImpacts, type Change } from '../domain/change';
+import { cancelLesson, markDone } from '../domain/charges';
 import { kyivDate, kyivDateTime } from '../domain/dates';
+import { formatMoney } from '../domain/money';
 import type { Lesson, Student } from '../domain/types';
 import { formatDate } from '../lib/format';
+import { PaymentModal } from '../payments/PaymentModal';
+import { useLedgers } from './useLedgers';
 import {
   lessonValues,
   newValues,
@@ -58,12 +65,21 @@ export function LessonModal({ target, students, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState<'delete' | 'stop' | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
+  /** Який крок відмічається: проведення чи скасування, з учасниками. */
+  const [step, setStep] = useState<'done' | 'cancel' | null>(null);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [paying, setPaying] = useState<{ studentId: string; amount: number } | null>(null);
+  const ledgers = useLedgers(lesson);
 
   const charged = lesson ? Object.values(lesson.participants).some((p) => p.billable) : false;
   const cancelled = lesson?.status === 'cancelled';
-  // Проведені та платно скасовані уроки впливають на баланс: тут лише перегляд.
-  const readOnly = lesson?.status === 'done' || (cancelled && charged);
-  const editable = !readOnly && !cancelled;
+  // Проведені та платно скасовані уроки впливають на баланс: редагування лише після розблокування.
+  const accounted = lesson?.status === 'done' || (cancelled && charged);
+  const editable = accounted ? unlocked : !cancelled;
+  const planned = !lesson || lesson.status === 'planned';
+  const today = kyivDate(new Date());
   const fromDate = lesson?.originalDate ?? '';
 
   const set = (changes: Partial<FormValues>) => setValues((v) => ({ ...v, ...changes }));
@@ -103,6 +119,45 @@ export function LessonModal({ target, students, onClose }: Props) {
     }
   }
 
+  /** Зберігає, а якщо зміна зачіпає гроші проведеного уроку, спершу показує наслідки. */
+  async function guarded(change: Change, studentIds: string[], always: boolean) {
+    setSaving(true);
+    setError(null);
+    const apply = () =>
+      run(() =>
+        change.deleteLessonId
+          ? deleteLesson(change.deleteLessonId)
+          : saveLesson(change.saveLessons![0]!),
+      );
+    try {
+      const impacts = changeImpacts(await loadStudentData(studentIds), change);
+      setSaving(false);
+      if (always || impacts.some((i) => i.impact.needsConfirmation)) {
+        setConfirmation({ title: 'Перевірте зміни', impacts, action: () => void apply() });
+      } else {
+        await apply();
+      }
+    } catch (e) {
+      console.error(e);
+      setError('Не вдалося перевірити оплати. Спробуйте ще раз.');
+      setSaving(false);
+    }
+  }
+
+  const guardedSave = (next: Lesson, always = false) =>
+    guarded(
+      { saveLessons: [next] },
+      [...new Set([...(lesson?.studentIds ?? []), ...next.studentIds])],
+      always,
+    );
+
+  const remove = () =>
+    accounted
+      ? void guarded({ deleteLessonId: lesson!.id }, lesson!.studentIds, true)
+      : confirming === 'delete'
+        ? void run(() => deleteLesson(lesson!.id))
+        : setConfirming('delete');
+
   function save() {
     const problem = validate(values, mode);
     if (problem) {
@@ -140,42 +195,65 @@ export function LessonModal({ target, students, onClose }: Props) {
       return;
     }
 
+    const status = lesson ? values.status : values.done ? 'done' : 'planned';
+    if (status === 'done' && values.date > today) {
+      setError('Майбутній урок не можна відмітити проведеним.');
+      return;
+    }
     const moved =
       lesson &&
       (startAt.getTime() !== lesson.startAt.getTime() || durationMin !== lesson.durationMin);
-    void run(() =>
-      saveLesson({
+    void guardedSave(
+      {
         id: lesson?.id ?? newLessonId(),
         seriesId: lesson?.seriesId,
         originalDate: lesson?.originalDate,
         startAt,
         durationMin,
-        status: 'planned',
+        status,
         currency: 'UAH',
         participants: Object.fromEntries(
-          list.map((p) => [p.studentId, { priceMinor: p.priceMinor, billable: true }]),
+          list.map((p) => [
+            p.studentId,
+            {
+              priceMinor: p.priceMinor,
+              billable: status === 'planned' || (values.billable[p.studentId] ?? true),
+            },
+          ]),
         ),
         studentIds: values.studentIds,
         isException: Boolean(lesson?.isException || (lesson?.seriesId && moved)),
         note: values.note.trim(),
-      }),
+      },
+      accounted,
     );
   }
 
-  const cancel = () => run(() => saveLesson({ ...cancelLesson(lesson!), isException: true }));
+  function openStep(next: 'done' | 'cancel') {
+    setStep(next);
+    // Проведення: усі присутні. Скасування: за замовчуванням без оплати.
+    setChecked(next === 'done' ? lesson!.studentIds : []);
+  }
+
+  function finishStep() {
+    const absent = lesson!.studentIds.filter((id) => !checked.includes(id));
+    void guardedSave(
+      step === 'done'
+        ? markDone(lesson!, absent)
+        : { ...cancelLesson(lesson!, checked), isException: true },
+    );
+  }
 
   const restore = () =>
-    run(() =>
-      saveLesson({
-        ...lesson!,
-        status: 'planned',
-        participants: Object.fromEntries(
-          Object.entries(lesson!.participants).map(([id, p]) => [id, { ...p, billable: true }]),
-        ),
-      }),
-    );
+    guardedSave({
+      ...lesson!,
+      status: 'planned',
+      participants: Object.fromEntries(
+        Object.entries(lesson!.participants).map(([id, p]) => [id, { ...p, billable: true }]),
+      ),
+    });
 
-  const title = !lesson ? 'Новий урок' : readOnly || cancelled ? 'Урок' : 'Редагувати урок';
+  const title = !lesson ? 'Новий урок' : editable ? 'Редагувати урок' : 'Урок';
 
   return (
     <Modal opened onClose={onClose} title={title}>
@@ -188,14 +266,77 @@ export function LessonModal({ target, students, onClose }: Props) {
             <Text>
               {formatDate(kyivDate(lesson.startAt))}, {values.time}, {lesson.durationMin} хв
             </Text>
-            <Text>{lesson.studentIds.map(nameOf).join(', ')}</Text>
+            {lesson.studentIds.map((id) => {
+              const participant = lesson.participants[id]!;
+              const ledger = ledgers.get(id);
+              const charge = ledger?.charges.find((c) => c.lessonId === lesson.id);
+              return (
+                <Group key={id} justify="space-between">
+                  <Text>
+                    {nameOf(id)}: {formatMoney(participant.priceMinor)}
+                  </Text>
+                  {!participant.billable ? (
+                    <Badge color="gray" variant="light">
+                      Не нараховано
+                    </Badge>
+                  ) : charge?.paid ? (
+                    <Badge color="green" variant="light">
+                      Оплачено
+                    </Badge>
+                  ) : charge ? (
+                    <Group gap="xs">
+                      <Badge color="red" variant="light">
+                        Не оплачено
+                      </Badge>
+                      <Button
+                        size="compact-sm"
+                        variant="light"
+                        onClick={() =>
+                          setPaying({
+                            studentId: id,
+                            amount: Math.max(0, charge.amountMinor - ledger!.freeCredit),
+                          })
+                        }
+                      >
+                        Внести платіж
+                      </Button>
+                    </Group>
+                  ) : null}
+                </Group>
+              );
+            })}
             {lesson.note && <Text c="dimmed">{lesson.note}</Text>}
           </>
         )}
 
         {editable && (
           <>
-            {lesson?.seriesId && (
+            {accounted && (
+              <>
+                <Alert color="orange">
+                  Урок уже врахований у балансі. Перед збереженням буде показано наслідки.
+                </Alert>
+                <NativeSelect
+                  label="Статус"
+                  data={[
+                    { value: 'done', label: 'Проведений' },
+                    { value: 'cancelled', label: 'Скасований' },
+                    { value: 'planned', label: 'Запланований' },
+                  ]}
+                  value={values.status}
+                  onChange={(e) => {
+                    const status = e.currentTarget.value as Lesson['status'];
+                    set({
+                      status,
+                      billable: Object.fromEntries(
+                        values.studentIds.map((id) => [id, status !== 'cancelled']),
+                      ),
+                    });
+                  }}
+                />
+              </>
+            )}
+            {lesson?.seriesId && planned && (
               <SegmentedControl
                 value={mode}
                 onChange={(v) => void switchMode(v as 'single' | 'following')}
@@ -229,6 +370,18 @@ export function LessonModal({ target, students, onClose }: Props) {
                 onChange={(e) => set({ prices: { ...values.prices, [id]: e.currentTarget.value } })}
               />
             ))}
+            {accounted &&
+              values.status !== 'planned' &&
+              values.studentIds.map((id) => (
+                <Checkbox
+                  key={id}
+                  label={`Нараховувати: ${nameOf(id)}`}
+                  checked={values.billable[id] ?? true}
+                  onChange={(e) =>
+                    set({ billable: { ...values.billable, [id]: e.currentTarget.checked } })
+                  }
+                />
+              ))}
             <Group grow>
               {mode === 'single' ? (
                 <TextInput
@@ -264,8 +417,15 @@ export function LessonModal({ target, students, onClose }: Props) {
                 <Checkbox
                   label="Повторювати щотижня"
                   checked={values.repeat}
-                  onChange={(e) => set({ repeat: e.currentTarget.checked })}
+                  onChange={(e) => set({ repeat: e.currentTarget.checked, done: false })}
                 />
+                {!values.repeat && values.date <= today && (
+                  <Checkbox
+                    label="Уже проведений"
+                    checked={values.done}
+                    onChange={(e) => set({ done: e.currentTarget.checked })}
+                  />
+                )}
                 {values.repeat && (
                   <TextInput
                     type="date"
@@ -289,53 +449,101 @@ export function LessonModal({ target, students, onClose }: Props) {
 
         {error && <Alert color="red">{error}</Alert>}
 
-        <Group justify="space-between">
-          <Group gap="xs">
-            {lesson && editable && mode === 'single' && (
-              <Button variant="light" color="orange" onClick={cancel} disabled={saving}>
-                Скасувати урок
+        {step && (
+          <Stack gap="xs">
+            <Text fw={600}>{step === 'done' ? 'Хто був на уроці' : 'З кого стягнути оплату'}</Text>
+            <Checkbox.Group value={checked} onChange={setChecked}>
+              <Stack gap="xs">
+                {lesson!.studentIds.map((id) => (
+                  <Checkbox key={id} value={id} label={nameOf(id)} />
+                ))}
+              </Stack>
+            </Checkbox.Group>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setStep(null)}>
+                Назад
               </Button>
-            )}
-            {lesson && cancelled && !charged && (
-              <Button variant="light" onClick={restore} disabled={saving}>
-                Повернути в розклад
+              <Button onClick={finishStep} loading={saving}>
+                {step === 'done' ? 'Відмітити проведеним' : 'Скасувати урок'}
               </Button>
-            )}
-            {lesson && !readOnly && !lesson.seriesId && (
-              <Button
-                variant="subtle"
-                color="red"
-                disabled={saving}
-                onClick={() =>
-                  confirming === 'delete'
-                    ? void run(() => deleteLesson(lesson.id))
-                    : setConfirming('delete')
-                }
-              >
-                {confirming === 'delete' ? 'Точно видалити?' : 'Видалити'}
-              </Button>
-            )}
-            {lesson?.seriesId && editable && mode === 'following' && (
-              <Button
-                variant="subtle"
-                color="red"
-                disabled={saving}
-                onClick={() =>
-                  confirming === 'stop'
-                    ? void run(() => stopSeriesFrom(lesson.seriesId!, fromDate))
-                    : setConfirming('stop')
-                }
-              >
-                {confirming === 'stop' ? 'Точно припинити?' : 'Припинити серію'}
+            </Group>
+          </Stack>
+        )}
+
+        {lesson && lesson.status === 'planned' && mode === 'single' && !step && (
+          <Group grow>
+            <Button
+              color="green"
+              disabled={saving || kyivDate(lesson.startAt) > today}
+              onClick={() => openStep('done')}
+            >
+              Проведено
+            </Button>
+            <Button variant="light" color="orange" disabled={saving} onClick={() => openStep('cancel')}>
+              Скасувати урок
+            </Button>
+          </Group>
+        )}
+
+        {!step && (
+          <Group justify="space-between">
+            <Group gap="xs">
+              {accounted && !unlocked && (
+                <Button variant="default" onClick={() => setUnlocked(true)}>
+                  Розблокувати для редагування
+                </Button>
+              )}
+              {lesson && cancelled && !charged && (
+                <Button variant="light" onClick={() => void restore()} disabled={saving}>
+                  Повернути в розклад
+                </Button>
+              )}
+              {lesson && !lesson.seriesId && (!accounted || unlocked) && (
+                <Button variant="subtle" color="red" disabled={saving} onClick={remove}>
+                  {confirming === 'delete' ? 'Точно видалити?' : 'Видалити'}
+                </Button>
+              )}
+              {lesson?.seriesId && editable && mode === 'following' && (
+                <Button
+                  variant="subtle"
+                  color="red"
+                  disabled={saving}
+                  onClick={() =>
+                    confirming === 'stop'
+                      ? void run(() => stopSeriesFrom(lesson.seriesId!, fromDate))
+                      : setConfirming('stop')
+                  }
+                >
+                  {confirming === 'stop' ? 'Точно припинити?' : 'Припинити серію'}
+                </Button>
+              )}
+            </Group>
+            {editable && (
+              <Button onClick={save} loading={saving}>
+                Зберегти
               </Button>
             )}
           </Group>
-          {editable && (
-            <Button onClick={save} loading={saving}>
-              Зберегти
-            </Button>
-          )}
-        </Group>
+        )}
+
+        {confirmation && (
+          <ImpactDialog
+            confirmation={confirmation}
+            nameOf={nameOf}
+            onClose={() => setConfirmation(null)}
+          />
+        )}
+        {paying && (
+          <PaymentModal
+            studentId={paying.studentId}
+            studentName={nameOf(paying.studentId)}
+            suggestedMinor={paying.amount}
+            onClose={() => {
+              setPaying(null);
+              ledgers.reload();
+            }}
+          />
+        )}
       </Stack>
     </Modal>
   );

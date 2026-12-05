@@ -14,6 +14,10 @@ export interface FormValues {
   duration: number | string;
   note: string;
   repeat: boolean;
+  /** Новий урок одразу зберегти проведеним (для минулих). */
+  done: boolean;
+  status: Lesson['status'];
+  billable: Record<string, boolean>;
   endDate: string;
 }
 
@@ -35,6 +39,9 @@ export function newValues(date: string, time: string): FormValues {
     duration: 60,
     note: '',
     repeat: false,
+    done: false,
+    status: 'planned',
+    billable: {},
     endDate: '',
   };
 }
@@ -49,6 +56,10 @@ export function lessonValues(lesson: Lesson): FormValues {
     ),
     duration: lesson.durationMin,
     note: lesson.note,
+    status: lesson.status,
+    billable: Object.fromEntries(
+      Object.entries(lesson.participants).map(([id, p]) => [id, p.billable]),
+    ),
   };
 }
 

@@ -2,6 +2,8 @@ import type { Ledger, LedgerCharge } from './ledger';
 
 export interface LedgerImpact {
   becameUnpaid: LedgerCharge[];
+  /** Оплачені нарахування, які зникають зовсім. */
+  removedPaid: LedgerCharge[];
   becamePaid: LedgerCharge[];
   balanceBefore: number;
   balanceAfter: number;
@@ -23,6 +25,7 @@ export function previewLedgerChange(before: Ledger, after: Ledger): LedgerImpact
 
   return {
     becameUnpaid,
+    removedPaid,
     becamePaid,
     balanceBefore: before.balance,
     balanceAfter: after.balance,

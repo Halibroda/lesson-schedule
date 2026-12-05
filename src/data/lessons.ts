@@ -9,9 +9,14 @@ import {
   Timestamp,
   where,
   writeBatch,
+  type DocumentData,
+  type DocumentReference,
 } from 'firebase/firestore';
 import { useMemo } from 'react';
+import { changeImpacts, type StudentData } from '../domain/change';
+import { chargesForStudent } from '../domain/charges';
 import { kyivDate } from '../domain/dates';
+import { buildLedger } from '../domain/ledger';
 import {
   changeSeries,
   endOfWeek,
@@ -20,9 +25,10 @@ import {
   stopSeries,
   type SeriesChange,
 } from '../domain/schedule';
+import { applyPriceChange } from '../domain/series';
 import type { Lesson, Series } from '../domain/types';
 import { db } from '../lib/firebase';
-import { toLesson } from './converters';
+import { toLesson, toPayment } from './converters';
 import { useQueryData } from './useQueryData';
 
 const lessonsCollection = collection(db, 'lessons');
@@ -65,22 +71,90 @@ export async function deleteLesson(id: string): Promise<void> {
   await deleteDoc(doc(lessonsCollection, id));
 }
 
-async function write(series: Series, lessons: Lesson[], deleteIds: string[] = []) {
-  // Один batch вміщує до 500 операцій; серія оновлюється останньою,
-  // щоб після збою генерація повторилась.
-  const operations = [
-    ...lessons.map((l) => ({ ref: doc(lessonsCollection, l.id), data: lessonData(l) })),
-    ...deleteIds.map((id) => ({ ref: doc(lessonsCollection, id), data: null })),
-    { ref: doc(seriesCollection, series.id), data: seriesData(series) },
-  ];
+type Operation = { ref: DocumentReference; data: DocumentData | null; merge?: boolean };
+
+// Один batch вміщує до 500 операцій.
+async function commit(operations: Operation[]) {
   for (let start = 0; start < operations.length; start += 450) {
     const batch = writeBatch(db);
-    for (const { ref, data } of operations.slice(start, start + 450)) {
-      if (data) batch.set(ref, data);
+    for (const { ref, data, merge } of operations.slice(start, start + 450)) {
+      if (data) batch.set(ref, data, { merge: Boolean(merge) });
       else batch.delete(ref);
     }
     await batch.commit();
   }
+}
+
+const saveOperation = (l: Lesson): Operation => ({
+  ref: doc(lessonsCollection, l.id),
+  data: lessonData(l),
+});
+
+async function write(series: Series, lessons: Lesson[], deleteIds: string[] = []) {
+  // Серія оновлюється останньою, щоб після збою генерація повторилась.
+  await commit([
+    ...lessons.map(saveOperation),
+    ...deleteIds.map((id) => ({ ref: doc(lessonsCollection, id), data: null })),
+    { ref: doc(seriesCollection, series.id), data: seriesData(series) },
+  ]);
+}
+
+/** Дані учнів, потрібні, щоб порахувати наслідки зміни. */
+export async function loadStudentData(studentIds: string[]): Promise<StudentData[]> {
+  return Promise.all(
+    studentIds.map(async (studentId) => {
+      const [lessons, payments] = await Promise.all([
+        getDocs(query(lessonsCollection, where('studentIds', 'array-contains', studentId))),
+        getDocs(query(collection(db, 'payments'), where('studentId', '==', studentId))),
+      ]);
+      return {
+        studentId,
+        lessons: lessons.docs.map(toLesson),
+        payments: payments.docs.map(toPayment),
+      };
+    }),
+  );
+}
+
+/**
+ * Готує нову ціну учня з дати: уроки, які зміняться, і функцію збереження.
+ * Проведені й оплачені уроки не змінюються.
+ */
+export async function planPriceChange(studentId: string, fromDate: string, priceMinor: number) {
+  const found = await getDocs(
+    query(seriesCollection, where('studentIds', 'array-contains', studentId)),
+  );
+  // Спершу догенеровуємо серії до обраної дати, щоб стара ціна не потрапила за неї.
+  const allSeries = await Promise.all(
+    found.docs.map(async (item) => (await loadSeries(item.id, fromDate)).series),
+  );
+  const [data] = await loadStudentData([studentId]);
+  const { lessons, payments } = data!;
+  const ledger = buildLedger(chargesForStudent(lessons, studentId), payments);
+  const changed = applyPriceChange(lessons, studentId, fromDate, priceMinor, ledger);
+
+  return {
+    changed,
+    impacts: changeImpacts([data!], { saveLessons: changed }),
+    save: () =>
+      commit([
+        ...changed.map(saveOperation),
+        ...allSeries.map((series) => ({
+          ref: doc(seriesCollection, series.id),
+          data: seriesData({
+            ...series,
+            participants: series.participants.map((p) =>
+              p.studentId === studentId ? { ...p, priceMinor } : p,
+            ),
+          }),
+        })),
+        {
+          ref: doc(db, 'students', studentId),
+          data: { pricing: { type: 'perLesson', amountMinor: priceMinor } },
+          merge: true,
+        },
+      ]),
+  };
 }
 
 export async function createSeries(input: Omit<Series, 'id' | 'generatedUntil'>): Promise<void> {

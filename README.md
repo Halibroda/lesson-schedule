@@ -42,6 +42,14 @@ npm run seed
 
 `npm run lint`, `npm test`, `npm run test:rules`, `npm run build`.
 
-## Продакшн
+## Деплой
 
-Скопіюйте `.env.example` у `.env.production` і заповніть конфігом свого Firebase-проєкту.
+1. У консолі Firebase (тариф Spark): створіть Firestore у режимі Production в європейському регіоні та ввімкніть вхід через Google.
+2. Скопіюйте `.env.example` у `.env.production` і заповніть конфігом вебзастосунку.
+3. Увійдіть у CLI (`firebase login`) і виконайте, підставивши ID проєкту:
+
+```bash
+npm run deploy -- --project <project-id>
+```
+
+4. У консолі Firestore створіть колекцію `allowedUsers` і документ, ID якого дорівнює дозволеній пошті малими літерами.

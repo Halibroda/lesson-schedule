@@ -5,8 +5,8 @@ export function formatDate(date: string): string {
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** "Tue, 08/12/2026, 14:00" */
-export function formatDateTime(date: string, time: string): string {
+/** "Tue 08/12, 14:00" */
+export function formatShortDateTime(date: string, time: string): string {
   const weekday = weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()];
-  return `${weekday}, ${formatDate(date)}, ${time}`;
+  return `${weekday} ${formatDate(date).slice(0, 5)}, ${time}`;
 }

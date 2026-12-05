@@ -10,7 +10,7 @@ import { formatMoney } from '../domain/money';
 import { nextLesson } from '../domain/nextLesson';
 import { priceFor } from '../domain/pricing';
 import type { Lesson, Payment, Student } from '../domain/types';
-import { formatDateTime } from '../lib/format';
+import { formatShortDateTime } from '../lib/format';
 import { kyivTime } from '../schedule/lessonForm';
 import { StudentForm } from './StudentForm';
 
@@ -25,7 +25,7 @@ export function StudentsPage() {
     .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
   return (
-    <Stack maw={640}>
+    <Stack maw={960}>
       <Group justify="space-between">
         <Title order={2}>Students</Title>
         <Button onClick={() => setAdding(true)}>Add student</Button>
@@ -44,14 +44,22 @@ export function StudentsPage() {
       {students?.length === 0 && (
         <Text c="dimmed">{showArchived ? 'The archive is empty.' : 'No students yet.'}</Text>
       )}
-      {students?.map((student) => (
-        <StudentCard
-          key={student.id}
-          student={student}
-          lessons={lessons.data}
-          payments={payments.data}
-        />
-      ))}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+          gap: 'var(--mantine-spacing-sm)',
+        }}
+      >
+        {students?.map((student) => (
+          <StudentCard
+            key={student.id}
+            student={student}
+            lessons={lessons.data}
+            payments={payments.data}
+          />
+        ))}
+      </div>
 
       {adding && <StudentForm onClose={() => setAdding(false)} />}
     </Stack>
@@ -77,37 +85,35 @@ function StudentCard({ student, lessons, payments }: CardProps) {
   const next = lessons && nextLesson(lessons, student.id, new Date());
 
   return (
-    <UnstyledButton component={Link} to={`/students/${student.id}`}>
-      <Paper withBorder p="sm">
-        <Group justify="space-between" wrap="nowrap" align="flex-start">
-          <div style={{ minWidth: 0 }}>
-            <Text fw={500}>{student.name}</Text>
-            <Text size="sm" c="dimmed">
-              {student.contact}
+    <UnstyledButton component={Link} to={`/students/${student.id}`} h="100%">
+      <Paper withBorder p="sm" h="100%">
+        <Stack gap={4} h="100%">
+          <div>
+            <Text fw={500} truncate>
+              {student.name}
+            </Text>
+            {/* An empty line keeps tiles aligned when there is no contact. */}
+            <Text size="xs" c="dimmed" truncate>
+              {student.contact || '\u00a0'}
             </Text>
           </div>
-          <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-            <Text size="xs" c="dimmed">
-              Balance
-            </Text>
-            <Text
-              fw={600}
-              c={balance === null || balance === 0 ? undefined : balance < 0 ? 'red' : 'green'}
-            >
-              {balance === null ? '…' : money(balance)}
-            </Text>
-          </div>
-        </Group>
-        <Group justify="space-between" mt="xs" gap="xs">
-          <Text size="sm">{money(priceFor(student.pricing))} per lesson</Text>
-          <Text size="sm" c="dimmed">
+          <Text
+            fw={700}
+            size="lg"
+            aria-label="Balance"
+            c={balance === null || balance === 0 ? undefined : balance < 0 ? 'red' : 'green'}
+          >
+            {balance === null ? '…' : money(balance)}
+          </Text>
+          <Text size="xs">{money(priceFor(student.pricing))} per lesson</Text>
+          <Text size="xs" c="dimmed">
             {!lessons
               ? '…'
               : next
-                ? `Next lesson: ${formatDateTime(kyivDate(next.startAt), kyivTime(next.startAt))}`
+                ? `Next: ${formatShortDateTime(kyivDate(next.startAt), kyivTime(next.startAt))}`
                 : 'No lessons planned'}
           </Text>
-        </Group>
+        </Stack>
       </Paper>
     </UnstyledButton>
   );

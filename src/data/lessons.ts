@@ -29,6 +29,7 @@ import { applyPriceChange } from '../domain/series';
 import type { Lesson, Series } from '../domain/types';
 import { db } from '../lib/firebase';
 import { toLesson, toPayment } from './converters';
+import type { PaymentInput } from './payments';
 import { useQueryData } from './useQueryData';
 
 const lessonsCollection = collection(db, 'lessons');
@@ -96,6 +97,17 @@ async function write(series: Series, lessons: Lesson[], deleteIds: string[] = []
     ...lessons.map(saveOperation),
     ...deleteIds.map((id) => ({ ref: doc(lessonsCollection, id), data: null })),
     { ref: doc(seriesCollection, series.id), data: seriesData(series) },
+  ]);
+}
+
+/** Урок і платежі за нього зберігаються разом: або все, або нічого. */
+export async function saveLessonWithPayments(lesson: Lesson, payments: PaymentInput[]) {
+  await commit([
+    saveOperation(lesson),
+    ...payments.map((payment) => ({
+      ref: doc(collection(db, 'payments')),
+      data: { ...payment, currency: 'UAH', createdAt: Timestamp.now() },
+    })),
   ]);
 }
 

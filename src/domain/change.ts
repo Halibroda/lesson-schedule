@@ -8,6 +8,7 @@ export interface Change {
   saveLessons?: Lesson[];
   deleteLessonId?: string;
   deletePaymentId?: string;
+  addPayments?: Payment[];
 }
 
 export interface StudentData {
@@ -32,7 +33,10 @@ export function changeImpacts(students: StudentData[], change: Change): StudentI
       buildLedger(chargesForStudent(lessons, studentId), payments),
       buildLedger(
         chargesForStudent([...next.values()], studentId),
-        payments.filter((p) => p.id !== change.deletePaymentId),
+        [
+          ...payments.filter((p) => p.id !== change.deletePaymentId),
+          ...(change.addPayments ?? []).filter((p) => p.studentId === studentId),
+        ],
       ),
     );
     const changed =

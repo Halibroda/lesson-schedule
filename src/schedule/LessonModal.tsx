@@ -24,19 +24,23 @@ import {
   loadStudentData,
   newLessonId,
   saveLesson,
+  saveLessonWithPayments,
   stopSeriesFrom,
 } from '../data/lessons';
 import { changeImpacts, type Change } from '../domain/change';
-import { cancelLesson, markDone } from '../domain/charges';
+import { cancelLesson } from '../domain/charges';
 import { kyivDate, kyivDateTime } from '../domain/dates';
 import { generateLessons } from '../domain/series';
 import { formatMoney } from '../domain/money';
+import { newPayment } from '../domain/payNow';
 import type { Lesson, Student } from '../domain/types';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
 import { useConflicts } from './useConflicts';
 import { useLedgers } from './useLedgers';
 import { WeekdaySlots, weekdayNames } from './WeekdaySlots';
+import type { PaymentInput } from '../data/payments';
+import { DoneStep } from './DoneStep';
 import {
   lessonValues,
   newValues,
@@ -238,18 +242,34 @@ export function LessonModal({ target, students, onClose }: Props) {
 
   function openStep(next: 'done' | 'cancel') {
     setStep(next);
-    // Проведення: усі присутні. Скасування: за замовчуванням без оплати.
-    setChecked(next === 'done' ? lesson!.studentIds : []);
+    // Скасування за замовчуванням без оплати.
+    setChecked([]);
   }
 
-  function finishStep() {
-    const absent = lesson!.studentIds.filter((id) => !checked.includes(id));
-    void guardedSave(
-      step === 'done'
-        ? markDone(lesson!, absent)
-        : { ...cancelLesson(lesson!, checked), isException: true },
-    );
+  async function finishDone(done: Lesson, payments: PaymentInput[]) {
+    setSaving(true);
+    setError(null);
+    const apply = () => run(() => saveLessonWithPayments(done, payments));
+    try {
+      const impacts = changeImpacts(await loadStudentData(done.studentIds), {
+        saveLessons: [done],
+        addPayments: payments.map((p) => newPayment(p.studentId, p.amountMinor, p.paidOn)),
+      });
+      setSaving(false);
+      if (impacts.some((i) => i.impact.needsConfirmation)) {
+        setConfirmation({ title: 'Перевірте зміни', impacts, action: () => void apply() });
+      } else {
+        await apply();
+      }
+    } catch (e) {
+      console.error(e);
+      setError('Не вдалося зберегти. Спробуйте ще раз.');
+      setSaving(false);
+    }
   }
+
+  const finishCancel = () =>
+    void guardedSave({ ...cancelLesson(lesson!, checked), isException: true });
 
   const restore = () =>
     guardedSave({
@@ -486,9 +506,19 @@ export function LessonModal({ target, students, onClose }: Props) {
 
         {error && <Alert color="red">{error}</Alert>}
 
-        {step && (
+        {step === 'done' && (
+          <DoneStep
+            lesson={lesson!}
+            nameOf={nameOf}
+            saving={saving}
+            onBack={() => setStep(null)}
+            onSubmit={(done, payments) => void finishDone(done, payments)}
+          />
+        )}
+
+        {step === 'cancel' && (
           <Stack gap="xs">
-            <Text fw={600}>{step === 'done' ? 'Хто був на уроці' : 'З кого стягнути оплату'}</Text>
+            <Text fw={600}>З кого стягнути оплату</Text>
             <Checkbox.Group value={checked} onChange={setChecked}>
               <Stack gap="xs">
                 {lesson!.studentIds.map((id) => (
@@ -500,8 +530,8 @@ export function LessonModal({ target, students, onClose }: Props) {
               <Button variant="default" onClick={() => setStep(null)}>
                 Назад
               </Button>
-              <Button onClick={finishStep} loading={saving}>
-                {step === 'done' ? 'Відмітити проведеним' : 'Скасувати урок'}
+              <Button onClick={finishCancel} loading={saving}>
+                Скасувати урок
               </Button>
             </Group>
           </Stack>

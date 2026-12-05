@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+!.env.development
+.firebase/
+.firebaserc
+.emulator-data/
+*-debug.log
+*.tsbuildinfo
+.DS_Store
+.claude/

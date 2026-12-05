@@ -6,7 +6,6 @@ import { kyivDate, kyivDateTime, ZONE } from '../domain/dates';
 import { horizonDate } from '../domain/schedule';
 import { generateLessons } from '../domain/series';
 import type { Lesson, Student } from '../domain/types';
-import { formatDate } from '../lib/format';
 import { isDuration, kyivTime, slotSeries, type FormValues } from './lessonForm';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,15 +76,12 @@ export function useConflicts(values: FormValues, students: Student[], ownId?: st
   for (const [key, lessons] of candidates) {
     const found = firstConflict(lessons, data ?? []);
     if (!found) continue;
-    const { candidate, other } = found;
+    const { other } = found;
+    const end = new Date(other.startAt.getTime() + other.durationMin * 60_000);
     const names = other.studentIds
       .map((id) => students.find((s) => s.id === id)?.name ?? '…')
       .join(', ');
-    warnings.set(
-      key,
-      `Перетинається з: ${names}, ${kyivTime(other.startAt)}` +
-        (key === 'single' ? '' : `. Перший раз ${formatDate(kyivDate(candidate.startAt))}`),
-    );
+    warnings.set(key, `Перетинається з: ${names}, ${kyivTime(other.startAt)} - ${kyivTime(end)}`);
   }
   return warnings;
 }

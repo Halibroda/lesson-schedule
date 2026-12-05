@@ -59,3 +59,33 @@ export function dueForPeriod(
     total: Math.max(0, debtBefore + unpaidInPeriod + plannedInPeriod - freeCredit),
   };
 }
+
+export interface LessonsCost {
+  completedCount: number;
+  completed: number;
+  plannedCount: number;
+  planned: number;
+  total: number;
+}
+
+/** What the student's lessons in the period cost, paid or not. */
+export function lessonsCost(lessons: Lesson[], studentId: string, period: Period): LessonsCost {
+  const inRange = lessons.filter(
+    (l) => l.participants[studentId] && inPeriod(kyivDate(l.startAt), period),
+  );
+  // Completed lessons and charged cancellations.
+  const charged = inRange.filter(
+    (l) => l.status !== 'planned' && l.participants[studentId]!.billable,
+  );
+  const upcoming = inRange.filter((l) => l.status === 'planned');
+  const value = (list: Lesson[]) =>
+    list.reduce((total, l) => total + l.participants[studentId]!.priceMinor, 0);
+
+  return {
+    completedCount: charged.length,
+    completed: value(charged),
+    plannedCount: upcoming.length,
+    planned: value(upcoming),
+    total: value(charged) + value(upcoming),
+  };
+}

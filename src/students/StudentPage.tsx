@@ -12,6 +12,7 @@ import { formatMoney } from '../domain/money';
 import { priceFor } from '../domain/pricing';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
+import { PeriodCost } from './PeriodCost';
 import { PriceChangeModal } from './PriceChangeModal';
 import { StudentForm } from './StudentForm';
 
@@ -115,6 +116,8 @@ export function StudentPage() {
             <Stat label="Free credit" value={money(ledger.freeCredit)} />
             <Stat label="Lesson debt" value={money(ledger.debt)} color={ledger.debt > 0 ? 'red' : undefined} />
           </SimpleGrid>
+
+          <PeriodCost studentId={id} lessons={lessons.data!} ledger={ledger} money={money} />
 
           <Title order={3}>Lesson charges</Title>
           {ledger.charges.length === 0 && <Text c="dimmed">No charges yet.</Text>}

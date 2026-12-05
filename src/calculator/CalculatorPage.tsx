@@ -1,6 +1,7 @@
-import { Alert, Anchor, Button, Group, Loader, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PeriodPicker } from '../components/PeriodPicker';
 import { downloadBackup } from '../data/backup';
 import { useAllMoney } from '../data/money';
 import { useStudents } from '../data/students';
@@ -23,31 +24,7 @@ export function CalculatorPage() {
   return (
     <Stack maw={640}>
       <Title order={2}>Calculator</Title>
-      <Group grow>
-        <TextInput
-          type="date"
-          label="From"
-          value={period.from}
-          onChange={(e) => setPeriod({ ...period, from: e.currentTarget.value })}
-        />
-        <TextInput
-          type="date"
-          label="To"
-          value={period.to}
-          onChange={(e) => setPeriod({ ...period, to: e.currentTarget.value })}
-        />
-      </Group>
-      <Group gap="xs">
-        <Button variant="default" size="xs" onClick={() => setPeriod(monthPeriod(today))}>
-          This month
-        </Button>
-        <Button variant="default" size="xs" onClick={() => setPeriod(monthPeriod(today, -1))}>
-          Last month
-        </Button>
-        <Button variant="default" size="xs" onClick={() => setPeriod(monthPeriod(today, 1))}>
-          Next month
-        </Button>
-      </Group>
+      <PeriodPicker period={period} onChange={setPeriod} />
 
       {failed && <Alert color="red">Could not load data.</Alert>}
       {!valid && <Alert color="orange">Enter a valid period.</Alert>}

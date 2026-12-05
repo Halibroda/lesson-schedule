@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kyivDate, monthPeriod } from './dates';
-import { dueForPeriod, earnedInPeriod } from './period';
+import { dueForPeriod, earnedInPeriod, lessonsCost } from './period';
 import { ledgerFor, lesson, payment } from './testing';
 
 const december = { from: '2026-12-01', to: '2026-12-31' };
@@ -52,5 +52,18 @@ describe('month', () => {
   it('returns bounds of the current and previous month', () => {
     expect(monthPeriod('2026-12-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
     expect(monthPeriod('2027-01-15', -1)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+});
+
+describe('lessons cost for a student', () => {
+  it('adds completed and planned lessons of this student only', () => {
+    expect(lessonsCost(lessons, 'a', december)).toEqual({
+      completedCount: 2,
+      completed: 40000,
+      plannedCount: 1,
+      planned: 20000,
+      total: 60000,
+    });
+    expect(lessonsCost(lessons, 'b', december).total).toBe(15000);
   });
 });

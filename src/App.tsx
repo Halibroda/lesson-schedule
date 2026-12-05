@@ -46,9 +46,9 @@ export function App() {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
-            <Title order={3}>Lesson Schedule</Title>
+            <Title order={3} fz={{ base: 15, sm: 22 }} lh={1.2}>Lesson Schedule for best English tutor</Title>
           </Group>
-          <Button variant="subtle" onClick={() => signOut(auth)}>
+          <Button variant="subtle" style={{ flexShrink: 0 }} onClick={() => signOut(auth)}>
             Sign out
           </Button>
         </Group>

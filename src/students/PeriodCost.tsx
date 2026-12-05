@@ -41,9 +41,6 @@ export function PeriodCost({ studentId, lessons, ledger, money }: Props) {
             <Row label="Debt before period" value={money(due.debtBefore)} />
           )}
           <Row label="To be paid" value={money(due.total)} strong />
-          <Text size="xs" c="dimmed" mt={4}>
-            “To be paid” takes into account what is already paid and the money on balance.
-          </Text>
         </Paper>
       )}
     </Stack>

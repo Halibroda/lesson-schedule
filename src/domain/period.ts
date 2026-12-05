@@ -1,0 +1,61 @@
+import { allCharges } from './charges';
+import { inPeriod, kyivDate, type Period } from './dates';
+import type { Ledger } from './ledger';
+import { assertSameCurrency, sum } from './money';
+import type { Lesson, Payment } from './types';
+
+export interface Earnings {
+  /** Вартість проведених уроків і платних скасувань за період. */
+  earned: number;
+  earnedByStudent: Record<string, number>;
+  /** Фактично отримані за період платежі. */
+  received: number;
+}
+
+export function earnedInPeriod(lessons: Lesson[], payments: Payment[], period: Period): Earnings {
+  const charges = allCharges(lessons).filter((c) => inPeriod(kyivDate(c.startAt), period));
+  const received = payments.filter((p) => inPeriod(p.paidOn, period));
+  assertSameCurrency([...charges, ...received]);
+
+  const earnedByStudent: Record<string, number> = {};
+  for (const charge of charges) {
+    earnedByStudent[charge.studentId] =
+      (earnedByStudent[charge.studentId] ?? 0) + charge.amountMinor;
+  }
+  return { earned: sum(charges), earnedByStudent, received: sum(received) };
+}
+
+export interface Due {
+  /** Неоплачені уроки до початку періоду. */
+  debtBefore: number;
+  /** Неоплачені проведені уроки в періоді. */
+  unpaidInPeriod: number;
+  /** Ще не проведені уроки в періоді. */
+  plannedInPeriod: number;
+  freeCredit: number;
+  total: number;
+}
+
+/** Скільки учню заплатити за період. ledger має бути побудований для цього ж учня. */
+export function dueForPeriod(
+  ledger: Ledger,
+  lessons: Lesson[],
+  studentId: string,
+  period: Period,
+): Due {
+  const unpaid = ledger.charges.filter((charge) => !charge.paid);
+  const debtBefore = sum(unpaid.filter((c) => kyivDate(c.startAt) < period.from));
+  const unpaidInPeriod = sum(unpaid.filter((c) => inPeriod(kyivDate(c.startAt), period)));
+  const plannedInPeriod = lessons
+    .filter((l) => l.status === 'planned' && inPeriod(kyivDate(l.startAt), period))
+    .reduce((total, l) => total + (l.participants[studentId]?.priceMinor ?? 0), 0);
+  const { freeCredit } = ledger;
+
+  return {
+    debtBefore,
+    unpaidInPeriod,
+    plannedInPeriod,
+    freeCredit,
+    total: Math.max(0, debtBefore + unpaidInPeriod + plannedInPeriod - freeCredit),
+  };
+}

@@ -13,6 +13,7 @@ import { saveLesson, useLessonsBetween } from '../data/lessons';
 import { useStudents } from '../data/students';
 import { conflictingIds } from '../domain/conflicts';
 import { kyivDate, ZONE } from '../domain/dates';
+import { gridHours } from '../domain/hours';
 import type { Lesson } from '../domain/types';
 import { unpaidLessonIds } from '../domain/unpaid';
 import { calendarLessons } from '../domain/visible';
@@ -40,7 +41,7 @@ export function SchedulePage() {
   // Payment status depends on the whole history, not only the visible period.
   const money = useAllMoney();
 
-  const events = useMemo(() => {
+  const { events, hours } = useMemo(() => {
     const names = new Map(students.data?.map((s) => [s.id, s.name]));
     // Wait for students, otherwise lessons of archived ones would flash.
     const visible = students.data ? calendarLessons(lessons.data ?? [], students.data) : [];
@@ -50,7 +51,7 @@ export function SchedulePage() {
       money.lessons.data && money.payments.data
         ? unpaidLessonIds(money.lessons.data, money.payments.data)
         : new Set<string>();
-    return visible.map((lesson) => ({
+    const events = visible.map((lesson) => ({
       id: lesson.id,
       title:
         (conflicts.has(lesson.id) ? '⚠ ' : '') +
@@ -65,6 +66,7 @@ export function SchedulePage() {
       editable: lesson.status === 'planned',
       extendedProps: { lesson },
     }));
+    return { events, hours: gridHours(visible) };
   }, [lessons.data, students.data, money.lessons.data, money.payments.data]);
 
   function datesSet({ start, end }: DatesSetArg) {
@@ -122,8 +124,8 @@ export function SchedulePage() {
         height="auto"
         allDaySlot={false}
         nowIndicator
-        slotMinTime="07:00:00"
-        slotMaxTime="23:00:00"
+        slotMinTime={`${String(hours.from).padStart(2, '0')}:00:00`}
+        slotMaxTime={`${String(hours.to).padStart(2, '0')}:00:00`}
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         events={events}
         datesSet={datesSet}

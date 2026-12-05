@@ -4,6 +4,11 @@ import { parseMoney } from '../domain/money';
 import { priceFor } from '../domain/pricing';
 import type { Lesson, Series, Student } from '../domain/types';
 
+export interface Slot {
+  time: string;
+  duration: number | string;
+}
+
 export interface FormValues {
   studentIds: string[];
   /** Ціни як текст із поля вводу, у гривнях. */
@@ -14,6 +19,8 @@ export interface FormValues {
   duration: number | string;
   note: string;
   repeat: boolean;
+  /** Дні щотижневого уроку: ключ — день тижня 1–7. */
+  slots: Record<string, Slot>;
   /** Новий урок одразу зберегти проведеним (для минулих). */
   done: boolean;
   status: Lesson['status'];
@@ -39,6 +46,7 @@ export function newValues(date: string, time: string): FormValues {
     duration: 60,
     note: '',
     repeat: false,
+    slots: {},
     done: false,
     status: 'planned',
     billable: {},
@@ -89,8 +97,14 @@ export function withStudents(
     }),
   );
   const first = values.studentIds.length === 0 ? byId.get(studentIds[0] ?? '') : undefined;
+  const duration = first?.defaultDurationMin;
   return {
     ...values,
+    slots: duration
+      ? Object.fromEntries(
+          Object.entries(values.slots).map(([day, slot]) => [day, { ...slot, duration }]),
+        )
+      : values.slots,
     studentIds,
     prices,
     duration: first?.defaultDurationMin ?? values.duration,
@@ -104,18 +118,32 @@ export function participantList(values: FormValues) {
   }));
 }
 
+export const isDuration = (value: number | string) => Number.isInteger(value) && Number(value) > 0;
+
 export function validate(values: FormValues, mode: 'single' | 'following'): string | null {
   if (values.studentIds.length === 0) return 'Оберіть хоча б одного учня.';
   if (values.studentIds.some((id) => parseMoney(values.prices[id] ?? '') === null)) {
     return 'Вкажіть ціну для кожного учня, наприклад 400.';
   }
   if (mode === 'single' && !values.date) return 'Вкажіть дату.';
-  if (!values.time) return 'Вкажіть час.';
-  if (!Number.isInteger(values.duration) || Number(values.duration) <= 0) {
-    return 'Вкажіть тривалість у хвилинах.';
-  }
+  const slots = values.repeat ? Object.values(values.slots) : [values];
+  if (slots.length === 0) return 'Оберіть хоча б один день тижня.';
+  if (slots.some((slot) => !slot.time)) return 'Вкажіть час.';
+  if (slots.some((slot) => !isDuration(slot.duration))) return 'Вкажіть тривалість у хвилинах.';
   if (values.repeat && values.endDate && values.endDate < values.date) {
     return 'Кінець повторення раніше за перший урок.';
   }
   return null;
+}
+
+/** Серії, які відповідають обраним дням (без учасників). */
+export function slotSeries(values: FormValues) {
+  return Object.entries(values.slots).map(([weekday, slot]) => ({
+    weekday: Number(weekday),
+    startTime: slot.time,
+    durationMin: Number(slot.duration),
+    startDate: values.date,
+    endDate: values.endDate || undefined,
+    currency: 'UAH' as const,
+  }));
 }

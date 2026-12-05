@@ -29,24 +29,26 @@ import {
 import { changeImpacts, type Change } from '../domain/change';
 import { cancelLesson, markDone } from '../domain/charges';
 import { kyivDate, kyivDateTime } from '../domain/dates';
+import { generateLessons } from '../domain/series';
 import { formatMoney } from '../domain/money';
 import type { Lesson, Student } from '../domain/types';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
+import { useConflicts } from './useConflicts';
 import { useLedgers } from './useLedgers';
+import { WeekdaySlots, weekdayNames } from './WeekdaySlots';
 import {
   lessonValues,
   newValues,
   participantList,
   seriesValues,
+  slotSeries,
   validate,
   withStudents,
   type FormValues,
 } from './lessonForm';
 
-const weekdays = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П’ятниця', 'Субота', 'Неділя'].map(
-  (label, index) => ({ value: String(index + 1), label }),
-);
+const weekdays = weekdayNames.map((label, index) => ({ value: String(index + 1), label }));
 
 export type Target = { lesson: Lesson } | { date: string; time: string };
 
@@ -72,6 +74,8 @@ export function LessonModal({ target, students, onClose }: Props) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [paying, setPaying] = useState<{ studentId: string; amount: number } | null>(null);
   const ledgers = useLedgers(lesson);
+  const [studentsOpen, setStudentsOpen] = useState(false);
+  const warnings = useConflicts(values, students, lesson?.id);
 
   const charged = lesson ? Object.values(lesson.participants).some((p) => p.billable) : false;
   const cancelled = lesson?.status === 'cancelled';
@@ -178,23 +182,26 @@ export function LessonModal({ target, students, onClose }: Props) {
       return;
     }
 
-    const startAt = kyivDateTime(values.date, values.time);
     if (!lesson && values.repeat) {
-      void run(() =>
-        createSeries({
-          participants: list,
-          studentIds: values.studentIds,
-          weekday: new Date(`${values.date}T00:00:00Z`).getUTCDay() || 7,
-          startTime: values.time,
-          durationMin,
-          currency: 'UAH',
-          startDate: values.date,
-          endDate: values.endDate || undefined,
-        }),
+      const series = slotSeries(values).map((slot) => ({
+        ...slot,
+        participants: list,
+        studentIds: values.studentIds,
+      }));
+      const empty = series.some(
+        (s) =>
+          s.endDate &&
+          generateLessons({ ...s, id: 'check', generatedUntil: '' }, s.endDate).length === 0,
       );
+      if (empty) {
+        setError('До кінцевої дати є день без жодного уроку. Приберіть його або змініть дату.');
+        return;
+      }
+      void run(() => createSeries(series));
       return;
     }
 
+    const startAt = kyivDateTime(values.date, values.time);
     const status = lesson ? values.status : values.done ? 'done' : 'planned';
     if (status === 'done' && values.date > today) {
       setError('Майбутній урок не можна відмітити проведеним.');
@@ -359,6 +366,11 @@ export function LessonModal({ target, students, onClose }: Props) {
               value={values.studentIds}
               onChange={(ids) => setValues((v) => withStudents(v, ids, students))}
               searchable
+              dropdownOpened={studentsOpen}
+              onDropdownOpen={() => setStudentsOpen(true)}
+              onDropdownClose={() => setStudentsOpen(false)}
+              onOptionSubmit={() => setStudentsOpen(false)}
+              onClick={() => setStudentsOpen(true)}
               nothingFoundMessage="Не знайдено"
             />
             {values.studentIds.map((id) => (
@@ -382,6 +394,41 @@ export function LessonModal({ target, students, onClose }: Props) {
                   }
                 />
               ))}
+            {!lesson && (
+              <SegmentedControl
+                value={values.repeat ? 'weekly' : 'once'}
+                onChange={(v) => set({ repeat: v === 'weekly', done: false })}
+                data={[
+                  { value: 'once', label: 'Разовий' },
+                  { value: 'weekly', label: 'Щотижневий' },
+                ]}
+              />
+            )}
+            {values.repeat ? (
+              <>
+                <WeekdaySlots
+                  slots={values.slots}
+                  defaults={{ time: values.time, duration: values.duration }}
+                  warnings={warnings}
+                  onChange={(slots) => set({ slots })}
+                />
+                <Group grow>
+                  <TextInput
+                    type="date"
+                    label="Починаючи з"
+                    value={values.date}
+                    onChange={(e) => set({ date: e.currentTarget.value })}
+                  />
+                  <TextInput
+                    type="date"
+                    label="До (необов’язково)"
+                    value={values.endDate}
+                    onChange={(e) => set({ endDate: e.currentTarget.value })}
+                  />
+                </Group>
+              </>
+            ) : (
+              <>
             <Group grow>
               {mode === 'single' ? (
                 <TextInput
@@ -412,28 +459,18 @@ export function LessonModal({ target, students, onClose }: Props) {
               value={values.duration}
               onChange={(duration) => set({ duration })}
             />
-            {!lesson && (
-              <>
-                <Checkbox
-                  label="Повторювати щотижня"
-                  checked={values.repeat}
-                  onChange={(e) => set({ repeat: e.currentTarget.checked, done: false })}
-                />
-                {!values.repeat && values.date <= today && (
-                  <Checkbox
-                    label="Уже проведений"
-                    checked={values.done}
-                    onChange={(e) => set({ done: e.currentTarget.checked })}
-                  />
-                )}
-                {values.repeat && (
-                  <TextInput
-                    type="date"
-                    label="Повторювати до (необов’язково)"
-                    value={values.endDate}
-                    onChange={(e) => set({ endDate: e.currentTarget.value })}
-                  />
-                )}
+            {mode === 'single' && warnings.has('single') && (
+              <Alert color="red" p="xs">
+                {warnings.get('single')}
+              </Alert>
+            )}
+            {!lesson && values.date <= today && (
+              <Checkbox
+                label="Уже проведений"
+                checked={values.done}
+                onChange={(e) => set({ done: e.currentTarget.checked })}
+              />
+            )}
               </>
             )}
             {mode === 'single' && !values.repeat && (
@@ -520,7 +557,7 @@ export function LessonModal({ target, students, onClose }: Props) {
             </Group>
             {editable && (
               <Button onClick={save} loading={saving}>
-                Зберегти
+                {mode === 'single' && warnings.size > 0 ? 'Зберегти попри конфлікт' : 'Зберегти'}
               </Button>
             )}
           </Group>

@@ -29,3 +29,17 @@
   text-decoration: line-through;
   opacity: 0.7;
 }
+
+/* Перетин у часі: червона рамка в сітці та червона крапка у списку. */
+.fc .fc-event.lesson-conflict {
+  --fc-event-border-color: var(--mantine-color-red-6);
+}
+
+.fc .fc-timegrid-event.lesson-conflict,
+.fc .fc-daygrid-block-event.lesson-conflict {
+  border-width: 3px;
+}
+
+.fc .fc-list-event.lesson-conflict {
+  background: var(--mantine-color-red-light);
+}

@@ -157,13 +157,18 @@ export async function planPriceChange(studentId: string, fromDate: string, price
   };
 }
 
-export async function createSeries(input: Omit<Series, 'id' | 'generatedUntil'>): Promise<void> {
-  const draft: Series = { ...input, id: doc(seriesCollection).id, generatedUntil: '' };
-  const until = endOfWeek(
-    [horizonDate(kyivDate(new Date())), horizonDate(input.startDate)].sort()[0]!,
-  );
-  const { series, lessons } = extendSeries(draft, until)!;
-  await write(series, lessons);
+/** Створює кілька серій одним записом, щоб не лишилося половини після збою. */
+export async function createSeries(inputs: Omit<Series, 'id' | 'generatedUntil'>[]) {
+  const until = horizonDate(kyivDate(new Date()));
+  const operations = inputs.flatMap((input) => {
+    const draft: Series = { ...input, id: doc(seriesCollection).id, generatedUntil: '' };
+    const { series, lessons } = extendSeries(draft, until)!;
+    return [
+      ...lessons.map(saveOperation),
+      { ref: doc(seriesCollection, series.id), data: seriesData(series) },
+    ];
+  });
+  await commit(operations);
 }
 
 /** Догенеровує уроки всіх серій на 3 місяці наперед. */

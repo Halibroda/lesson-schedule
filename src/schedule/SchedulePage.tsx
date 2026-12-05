@@ -10,6 +10,7 @@ import { Alert, Button, Group, Stack, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { saveLesson, useLessonsBetween } from '../data/lessons';
 import { useStudents } from '../data/students';
+import { conflictingIds } from '../domain/conflicts';
 import { kyivDate, ZONE } from '../domain/dates';
 import type { Lesson } from '../domain/types';
 import { kyivTime } from './lessonForm';
@@ -26,12 +27,18 @@ export function SchedulePage() {
 
   const events = useMemo(() => {
     const names = new Map(students.data?.map((s) => [s.id, s.name]));
+    const conflicts = conflictingIds(lessons.data ?? []);
     return (lessons.data ?? []).map((lesson) => ({
       id: lesson.id,
-      title: lesson.studentIds.map((id) => names.get(id) ?? '…').join(', '),
+      title:
+        (conflicts.has(lesson.id) ? '⚠ ' : '') +
+        lesson.studentIds.map((id) => names.get(id) ?? '…').join(', '),
       start: lesson.startAt,
       end: new Date(lesson.startAt.getTime() + lesson.durationMin * 60_000),
-      classNames: [`lesson-${lesson.status}`],
+      classNames: [
+        `lesson-${lesson.status}`,
+        ...(conflicts.has(lesson.id) ? ['lesson-conflict'] : []),
+      ],
       editable: lesson.status === 'planned',
       extendedProps: { lesson },
     }));

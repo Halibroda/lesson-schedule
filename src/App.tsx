@@ -48,9 +48,14 @@ export function App() {
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
             <Title order={3} fz={{ base: 15, sm: 22 }} lh={1.2}>Lesson Schedule for best English tutor</Title>
           </Group>
-          <Button variant="subtle" style={{ flexShrink: 0 }} onClick={() => signOut(auth)}>
-            Sign out
-          </Button>
+          <Group wrap="nowrap">
+            <Box visibleFrom="sm" w={150}>
+              <ThemeSwitch />
+            </Box>
+            <Button variant="subtle" style={{ flexShrink: 0 }} onClick={() => signOut(auth)}>
+              Sign out
+            </Button>
+          </Group>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs">
@@ -64,7 +69,8 @@ export function App() {
             onClick={close}
           />
         ))}
-        <Box mt="auto">
+        {/* The phone header has no room for it, so it stays in the menu there. */}
+        <Box mt="auto" hiddenFrom="sm">
           <ThemeSwitch />
         </Box>
       </AppShell.Navbar>

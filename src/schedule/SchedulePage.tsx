@@ -17,6 +17,16 @@ import { kyivTime } from './lessonForm';
 import { LessonModal, type Target } from './LessonModal';
 import './calendar.css';
 
+const fullDate = { day: '2-digit', month: 'short', year: 'numeric' } as const;
+const columnDate = { weekday: 'short', day: '2-digit', month: 'short' } as const;
+
+// Dates as "05 Dec 2026". The month view keeps its "December 2026" title.
+const calendarViews = {
+  timeGridDay: { titleFormat: fullDate, dayHeaderFormat: columnDate },
+  timeGridWeek: { titleFormat: fullDate, dayHeaderFormat: columnDate },
+  listWeek: { titleFormat: fullDate, listDaySideFormat: fullDate },
+};
+
 export function SchedulePage() {
   const [narrow] = useState(() => window.innerWidth < 768);
   const [range, setRange] = useState(() => ({ from: new Date(), to: new Date() }));
@@ -87,6 +97,7 @@ export function SchedulePage() {
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, luxonPlugin]}
         locale={enGbLocale}
+        views={calendarViews}
         timeZone={ZONE}
         initialView={narrow ? 'listWeek' : 'timeGridWeek'}
         headerToolbar={

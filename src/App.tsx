@@ -4,6 +4,8 @@ import { signOut } from 'firebase/auth';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { auth } from './lib/firebase';
 import { Placeholder } from './pages/Placeholder';
+import { StudentPage } from './students/StudentPage';
+import { StudentsPage } from './students/StudentsPage';
 
 const sections = [
   { path: '/schedule', label: 'Розклад' },
@@ -46,13 +48,10 @@ export function App() {
       </AppShell.Navbar>
       <AppShell.Main>
         <Routes>
-          {sections.map((section) => (
-            <Route
-              key={section.path}
-              path={section.path}
-              element={<Placeholder title={section.label} />}
-            />
-          ))}
+          <Route path="/schedule" element={<Placeholder title="Розклад" />} />
+          <Route path="/students" element={<StudentsPage />} />
+          <Route path="/students/:id" element={<StudentPage />} />
+          <Route path="/calculator" element={<Placeholder title="Калькулятор" />} />
           <Route path="*" element={<Navigate to="/schedule" replace />} />
         </Routes>
       </AppShell.Main>

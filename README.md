@@ -32,6 +32,12 @@ npm run allow -- teacher@example.com
 
 На справжньому проєкті документ `allowedUsers/<пошта малими літерами>` створюється вручну в консолі Firebase.
 
+Вигадані учні, уроки та платежі для емулятора:
+
+```bash
+npm run seed
+```
+
 ## Перевірки
 
 `npm run lint`, `npm test`, `npm run test:rules`, `npm run build`.

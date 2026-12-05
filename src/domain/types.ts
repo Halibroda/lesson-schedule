@@ -49,4 +49,16 @@ export interface Series {
   generatedUntil: string;
 }
 
+export interface Student {
+  id: string;
+  name: string;
+  contact: string;
+  note: string;
+  currency: Currency;
+  pricing: Pricing;
+  defaultDurationMin: number;
+  archived: boolean;
+  createdAt: Date;
+}
+
 export type Pricing = { type: 'perLesson'; amountMinor: number };

@@ -15,6 +15,7 @@ import { conflictingIds } from '../domain/conflicts';
 import { kyivDate, ZONE } from '../domain/dates';
 import type { Lesson } from '../domain/types';
 import { unpaidLessonIds } from '../domain/unpaid';
+import { calendarLessons } from '../domain/visible';
 import { kyivTime } from './lessonForm';
 import { LessonModal, type Target } from './LessonModal';
 import './calendar.css';
@@ -41,13 +42,15 @@ export function SchedulePage() {
 
   const events = useMemo(() => {
     const names = new Map(students.data?.map((s) => [s.id, s.name]));
-    const conflicts = conflictingIds(lessons.data ?? []);
+    // Wait for students, otherwise lessons of archived ones would flash.
+    const visible = students.data ? calendarLessons(lessons.data ?? [], students.data) : [];
+    const conflicts = conflictingIds(visible);
     // No marks until both are loaded, otherwise paid lessons would flash as unpaid.
     const unpaid =
       money.lessons.data && money.payments.data
         ? unpaidLessonIds(money.lessons.data, money.payments.data)
         : new Set<string>();
-    return (lessons.data ?? []).map((lesson) => ({
+    return visible.map((lesson) => ({
       id: lesson.id,
       title:
         (conflicts.has(lesson.id) ? '⚠ ' : '') +

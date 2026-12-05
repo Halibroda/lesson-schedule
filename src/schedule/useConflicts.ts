@@ -6,6 +6,7 @@ import { kyivDate, kyivDateTime, ZONE } from '../domain/dates';
 import { horizonDate } from '../domain/schedule';
 import { generateLessons } from '../domain/series';
 import type { Lesson, Student } from '../domain/types';
+import { calendarLessons } from '../domain/visible';
 import { isDuration, kyivTime, slotSeries, type FormValues } from './lessonForm';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,7 +75,7 @@ export function useConflicts(values: FormValues, students: Student[], ownId?: st
 
   const warnings = new Map<string, string>();
   for (const [key, lessons] of candidates) {
-    const found = firstConflict(lessons, data ?? []);
+    const found = firstConflict(lessons, calendarLessons(data ?? [], students));
     if (!found) continue;
     const { other } = found;
     const end = new Date(other.startAt.getTime() + other.durationMin * 60_000);

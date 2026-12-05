@@ -573,7 +573,7 @@ export function LessonModal({ target, students, onClose }: Props) {
               )}
               {lesson && !lesson.seriesId && (!accounted || unlocked) && (
                 <Button variant="subtle" color="red" disabled={saving} onClick={remove}>
-                  {confirming === 'delete' ? 'Really delete?' : 'Delete'}
+                  {confirming === 'delete' ? 'R u sure?' : 'Delete'}
                 </Button>
               )}
               {lesson?.seriesId && editable && mode === 'following' && (
@@ -587,7 +587,7 @@ export function LessonModal({ target, students, onClose }: Props) {
                       : setConfirming('stop')
                   }
                 >
-                  {confirming === 'stop' ? 'Really stop?' : 'Stop series'}
+                  {confirming === 'stop' ? 'R u sure?' : 'Stop series'}
                 </Button>
               )}
             </Group>

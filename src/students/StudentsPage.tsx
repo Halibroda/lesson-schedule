@@ -22,27 +22,27 @@ export function StudentsPage() {
 
   const students = data
     ?.filter((student) => student.archived === showArchived)
-    .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
   return (
     <Stack maw={640}>
       <Group justify="space-between">
-        <Title order={2}>Учні</Title>
-        <Button onClick={() => setAdding(true)}>Додати учня</Button>
+        <Title order={2}>Students</Title>
+        <Button onClick={() => setAdding(true)}>Add student</Button>
       </Group>
       <Switch
-        label="Показати архів"
+        label="Show archive"
         checked={showArchived}
         onChange={(event) => setShowArchived(event.currentTarget.checked)}
       />
 
-      {failed && <Alert color="red">Не вдалося завантажити учнів.</Alert>}
+      {failed && <Alert color="red">Could not load students.</Alert>}
       {(lessons.failed || payments.failed) && (
-        <Alert color="red">Не вдалося завантажити баланси та уроки.</Alert>
+        <Alert color="red">Could not load balances and lessons.</Alert>
       )}
-      {!students && !failed && <Loader aria-label="Завантаження" />}
+      {!students && !failed && <Loader aria-label="Loading" />}
       {students?.length === 0 && (
-        <Text c="dimmed">{showArchived ? 'Архів порожній.' : 'Ще немає жодного учня.'}</Text>
+        <Text c="dimmed">{showArchived ? 'The archive is empty.' : 'No students yet.'}</Text>
       )}
       {students?.map((student) => (
         <StudentCard
@@ -60,7 +60,7 @@ export function StudentsPage() {
 
 interface CardProps {
   student: Student;
-  /** null, поки дані ще не завантажені. */
+  /** null while data is still loading. */
   lessons: Lesson[] | null;
   payments: Payment[] | null;
 }
@@ -88,7 +88,7 @@ function StudentCard({ student, lessons, payments }: CardProps) {
           </div>
           <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
             <Text size="xs" c="dimmed">
-              Баланс
+              Balance
             </Text>
             <Text
               fw={600}
@@ -99,13 +99,13 @@ function StudentCard({ student, lessons, payments }: CardProps) {
           </div>
         </Group>
         <Group justify="space-between" mt="xs" gap="xs">
-          <Text size="sm">{money(priceFor(student.pricing))} за урок</Text>
+          <Text size="sm">{money(priceFor(student.pricing))} per lesson</Text>
           <Text size="sm" c="dimmed">
             {!lessons
               ? '…'
               : next
-                ? `Наступний урок: ${formatDateTime(kyivDate(next.startAt), kyivTime(next.startAt))}`
-                : 'Уроків не заплановано'}
+                ? `Next lesson: ${formatDateTime(kyivDate(next.startAt), kyivTime(next.startAt))}`
+                : 'No lessons planned'}
           </Text>
         </Group>
       </Paper>

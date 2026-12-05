@@ -6,7 +6,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { extendAllSeries } from './data/lessons';
 import { auth } from './lib/firebase';
 
-// Розділи завантажуються окремо, щоб перший запуск був швидшим.
+// Sections are loaded separately to make the first load faster.
 const SchedulePage = lazy(() =>
   import('./schedule/SchedulePage').then((m) => ({ default: m.SchedulePage })),
 );
@@ -21,16 +21,16 @@ const CalculatorPage = lazy(() =>
 );
 
 const sections = [
-  { path: '/schedule', label: 'Розклад' },
-  { path: '/students', label: 'Учні' },
-  { path: '/calculator', label: 'Калькулятор' },
+  { path: '/schedule', label: 'Schedule' },
+  { path: '/students', label: 'Students' },
+  { path: '/calculator', label: 'Calculator' },
 ];
 
 export function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
 
-  // Під час відкриття застосунку догенеровуємо уроки серій.
+  // When the app opens, generate upcoming lessons for series.
   useEffect(() => {
     extendAllSeries().catch(console.error);
   }, []);
@@ -44,11 +44,11 @@ export function App() {
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group wrap="nowrap">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
-            <Title order={3}>Розклад уроків</Title>
+            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
+            <Title order={3}>Lesson Schedule</Title>
           </Group>
           <Button variant="subtle" onClick={() => signOut(auth)}>
-            Вийти
+            Sign out
           </Button>
         </Group>
       </AppShell.Header>
@@ -65,7 +65,7 @@ export function App() {
         ))}
       </AppShell.Navbar>
       <AppShell.Main>
-        <Suspense fallback={<Loader aria-label="Завантаження" />}>
+        <Suspense fallback={<Loader aria-label="Loading" />}>
           <Routes>
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/students" element={<StudentsPage />} />

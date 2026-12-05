@@ -5,8 +5,8 @@ import { ledgerFor, lesson, payment } from './testing';
 
 const paidFlags = (ledger: ReturnType<typeof ledgerFor>) => ledger.charges.map((c) => c.paid);
 
-describe('баланс і розподіл оплат', () => {
-  it('часткова сума лишається на балансі, доки не вистачить на урок', () => {
+describe('balance and payment allocation', () => {
+  it('keeps a partial amount on balance until it covers a lesson', () => {
     const lessons = [lesson('2026-12-01')];
     const before = ledgerFor(lessons, [payment('2026-12-01', 10000)]);
     expect(before).toMatchObject({ freeCredit: 10000, debt: 20000, balance: -10000 });
@@ -17,7 +17,7 @@ describe('баланс і розподіл оплат', () => {
     expect(after.charges[0]!.coveredBy.map((c) => c.amountMinor)).toEqual([10000, 10000]);
   });
 
-  it('оплачує від найстарішого незалежно від порядку в списку', () => {
+  it('pays the oldest first regardless of list order', () => {
     const ledger = ledgerFor(
       [lesson('2026-12-08'), lesson('2026-12-01')],
       [payment('2026-12-09', 20000)],
@@ -28,7 +28,7 @@ describe('баланс і розподіл оплат', () => {
     ]);
   });
 
-  it('не перескакує через дорожчий неоплачений урок', () => {
+  it('does not skip over a more expensive unpaid lesson', () => {
     const ledger = ledgerFor(
       [lesson('2026-12-01', { a: 30000 }), lesson('2026-12-02', { a: 10000 })],
       [payment('2026-12-03', 20000)],
@@ -37,7 +37,7 @@ describe('баланс і розподіл оплат', () => {
     expect(ledger.freeCredit).toBe(20000);
   });
 
-  it('показує, які уроки покрив платіж, і лишає передоплату', () => {
+  it('shows what a payment covered and keeps the prepayment', () => {
     const ledger = ledgerFor(
       [lesson('2026-12-01'), lesson('2026-12-02')],
       [payment('2026-12-01', 50000)],
@@ -46,42 +46,42 @@ describe('баланс і розподіл оплат', () => {
     expect(ledger).toMatchObject({ freeCredit: 10000, balance: 10000 });
   });
 
-  it('заплановані уроки не нараховуються', () => {
+  it('does not charge planned lessons', () => {
     const ledger = ledgerFor([lesson('2026-12-01', { a: 20000 }, { status: 'planned' })], []);
     expect(ledger.balance).toBe(0);
   });
 
-  it('безкоштовний урок вважається оплаченим і не блокує', () => {
+  it('treats a free lesson as paid and non-blocking', () => {
     const ledger = ledgerFor([lesson('2026-12-01'), lesson('2026-12-02', { a: 0 })], []);
     expect(paidFlags(ledger)).toEqual([false, true]);
   });
 
-  it('не змішує учнів', () => {
+  it('does not mix students', () => {
     expect(() => ledgerFor([lesson('2026-12-01')], [payment('2026-12-01', 1, 'b')])).toThrow();
   });
 });
 
-describe('групи та скасування', () => {
+describe('groups and cancellations', () => {
   const group = lesson('2026-12-01', { a: 20000, b: 15000 }, { status: 'planned' });
 
-  it('кожному учаснику нараховується своя ціна', () => {
+  it('charges each participant their own price', () => {
     const done = markDone(group);
     expect(chargesForStudent([done], 'a')[0]!.amountMinor).toBe(20000);
     expect(chargesForStudent([done], 'b')[0]!.amountMinor).toBe(15000);
   });
 
-  it('відсутньому не нараховується', () => {
+  it('does not charge an absent student', () => {
     expect(chargesForStudent([markDone(group, ['b'])], 'b')).toEqual([]);
   });
 
-  it('скасування без оплати та з оплатою для окремих учнів', () => {
+  it('cancels with or without a charge per student', () => {
     expect(chargesForStudent([cancelLesson(group)], 'a')).toEqual([]);
     const partly = cancelLesson(group, ['a']);
     expect(chargesForStudent([partly], 'a')).toHaveLength(1);
     expect(chargesForStudent([partly], 'b')).toEqual([]);
   });
 
-  it('після скасування гроші переходять на наступний урок', () => {
+  it('moves money to the next lesson after a cancellation', () => {
     const lessons = [lesson('2026-12-01'), lesson('2026-12-02')];
     const payments = [payment('2026-12-01', 20000)];
     const before = ledgerFor(lessons, payments);
@@ -94,11 +94,11 @@ describe('групи та скасування', () => {
   });
 });
 
-describe('попередження про зміну розподілу', () => {
+describe('allocation change warning', () => {
   const lessons = [lesson('2026-12-08')];
   const payments = [payment('2026-12-08', 20000)];
 
-  it('старіший минулий урок забирає оплату в новішого', () => {
+  it('an older past lesson takes the payment from a newer one', () => {
     const impact = previewLedgerChange(
       ledgerFor(lessons, payments),
       ledgerFor([lesson('2026-12-01'), ...lessons], payments),
@@ -108,12 +108,12 @@ describe('попередження про зміну розподілу', () => 
     expect(impact.needsConfirmation).toBe(true);
   });
 
-  it('видалення платежу потребує підтвердження', () => {
+  it('deleting a payment needs confirmation', () => {
     const impact = previewLedgerChange(ledgerFor(lessons, payments), ledgerFor(lessons, []));
     expect(impact.needsConfirmation).toBe(true);
   });
 
-  it('новий платіж не потребує підтвердження', () => {
+  it('a new payment needs no confirmation', () => {
     const impact = previewLedgerChange(ledgerFor(lessons, []), ledgerFor(lessons, payments));
     expect(impact.needsConfirmation).toBe(false);
   });

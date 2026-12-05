@@ -1,6 +1,6 @@
 import type { Currency, Lesson } from './types';
 
-/** Нарахування одному учню за один урок. Не зберігається, а виводиться з уроку. */
+/** A charge to one student for one lesson. Derived from the lesson, never stored. */
 export interface Charge {
   lessonId: string;
   studentId: string;
@@ -33,7 +33,7 @@ export function markDone(lesson: Lesson, absentIds: string[] = []): Lesson {
   return withStatus(lesson, 'done', (studentId) => !absentIds.includes(studentId));
 }
 
-/** chargedIds — учні, з яких стягується оплата попри скасування. */
+/** chargedIds: students who pay despite the cancellation. */
 export function cancelLesson(lesson: Lesson, chargedIds: string[] = []): Lesson {
   return withStatus(lesson, 'cancelled', (studentId) => chargedIds.includes(studentId));
 }

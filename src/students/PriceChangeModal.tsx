@@ -21,20 +21,20 @@ export function PriceChangeModal({ student, onClose }: { student: Student; onClo
       await action();
     } catch (e) {
       console.error(e);
-      setError('Не вдалося змінити ціну.');
+      setError('Could not change the price.');
     }
     setBusy(false);
   }
 
   function prepare() {
     const priceMinor = parseMoney(price);
-    if (priceMinor === null) return setError('Вкажіть нову ціну, наприклад 500.');
-    if (!from) return setError('Вкажіть дату.');
+    if (priceMinor === null) return setError('Enter a new price, for example 500.');
+    if (!from) return setError('Enter a date.');
     void run(async () => {
       const plan = await planPriceChange(student.id, from, priceMinor);
       setConfirmation({
-        title: 'Підтвердити нову ціну',
-        message: `Із ${formatDate(from)} зміниться уроків: ${plan.changed.length}. Проведені й оплачені не зміняться.`,
+        title: 'Confirm new price',
+        message: `Lessons changing from ${formatDate(from)}: ${plan.changed.length}. Completed and paid ones will not change.`,
         impacts: plan.impacts,
         action: () =>
           void run(async () => {
@@ -46,30 +46,30 @@ export function PriceChangeModal({ student, onClose }: { student: Student; onClo
   }
 
   return (
-    <Modal opened onClose={onClose} title="Нова ціна з дати">
+    <Modal opened onClose={onClose} title="New price from date">
       <Stack>
         <Text size="sm" c="dimmed">
-          Оновить ставку учня, його серії та вже створені уроки з обраної дати.
+          Updates the student's rate, their series and existing lessons from the chosen date.
         </Text>
         <TextInput
-          label="Нова ціна за урок, грн"
+          label="New price per lesson, UAH"
           inputMode="decimal"
           value={price}
           onChange={(e) => setPrice(e.currentTarget.value)}
         />
         <TextInput
           type="date"
-          label="Діє з"
+          label="Effective from"
           value={from}
           onChange={(e) => setFrom(e.currentTarget.value)}
         />
         {error && <Alert color="red">{error}</Alert>}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Скасувати
+            Cancel
           </Button>
           <Button onClick={prepare} loading={busy}>
-            Далі
+            Next
           </Button>
         </Group>
       </Stack>

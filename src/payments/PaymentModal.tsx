@@ -22,8 +22,8 @@ export function PaymentModal({ studentId, studentName, suggestedMinor, onClose }
   async function save(event: React.FormEvent) {
     event.preventDefault();
     const amountMinor = parseMoney(amount);
-    if (!amountMinor) return setError('Вкажіть суму, більшу за нуль.');
-    if (!paidOn) return setError('Вкажіть дату.');
+    if (!amountMinor) return setError('Enter an amount greater than zero.');
+    if (!paidOn) return setError('Enter a date.');
     setSaving(true);
     setError(null);
     try {
@@ -31,17 +31,17 @@ export function PaymentModal({ studentId, studentName, suggestedMinor, onClose }
       onClose();
     } catch (e) {
       console.error(e);
-      setError('Не вдалося зберегти платіж.');
+      setError('Could not save the payment.');
       setSaving(false);
     }
   }
 
   return (
-    <Modal opened onClose={onClose} title={`Платіж: ${studentName}`} zIndex={250}>
+    <Modal opened onClose={onClose} title={`Payment: ${studentName}`} zIndex={250}>
       <form onSubmit={save} noValidate>
         <Stack>
           <TextInput
-            label="Сума, грн"
+            label="Amount, UAH"
             inputMode="decimal"
             data-autofocus
             value={amount}
@@ -49,18 +49,18 @@ export function PaymentModal({ studentId, studentName, suggestedMinor, onClose }
           />
           <TextInput
             type="date"
-            label="Дата платежу"
+            label="Payment date"
             value={paidOn}
             onChange={(e) => setPaidOn(e.currentTarget.value)}
           />
-          <TextInput label="Нотатка" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
+          <TextInput label="Note" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
           {error && <Alert color="red">{error}</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
-              Скасувати
+              Cancel
             </Button>
             <Button type="submit" loading={saving}>
-              Внести
+              Add
             </Button>
           </Group>
         </Stack>

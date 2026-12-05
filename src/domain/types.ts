@@ -4,7 +4,7 @@ export type LessonStatus = 'planned' | 'done' | 'cancelled';
 
 export interface Participant {
   priceMinor: number;
-  /** Чи стягувати оплату, коли урок проведений або скасований. */
+  /** Whether to charge when the lesson is completed or cancelled. */
   billable: boolean;
 }
 
@@ -27,7 +27,7 @@ export interface Payment {
   studentId: string;
   amountMinor: number;
   currency: Currency;
-  /** Календарна дата YYYY-MM-DD за Києвом. */
+  /** Calendar date YYYY-MM-DD in Kyiv. */
   paidOn: string;
   note: string;
   createdAt: Date;
@@ -37,15 +37,15 @@ export interface Series {
   id: string;
   participants: { studentId: string; priceMinor: number }[];
   studentIds: string[];
-  /** 1 — понеділок, 7 — неділя. */
+  /** 1 is Monday, 7 is Sunday. */
   weekday: number;
-  /** HH:mm за Києвом. */
+  /** HH:mm in Kyiv. */
   startTime: string;
   durationMin: number;
   currency: Currency;
   startDate: string;
   endDate?: string;
-  /** Остання дата, до якої вже створені уроки. */
+  /** The last date up to which lessons have been created. */
   generatedUntil: string;
 }
 

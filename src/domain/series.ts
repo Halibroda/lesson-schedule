@@ -8,8 +8,8 @@ export function lessonId(seriesId: string, originalDate: string): string {
 }
 
 /**
- * Уроки серії з startDate по until, яких ще немає серед existingIds.
- * Починає після generatedUntil, щоб не відновлювати видалені уроки.
+ * Series lessons from startDate to until that are not among existingIds.
+ * Starts after generatedUntil, so deleted lessons are not restored.
  */
 export function generateLessons(
   series: Series,
@@ -44,7 +44,7 @@ export function generateLessons(
   return lessons;
 }
 
-/** Проведений (або платно скасований) і хоч кимось оплачений урок. */
+/** Completed (or cancelled with charge) and paid by at least one student. */
 export function isLocked(lesson: Lesson, ledgers: Ledger[]): boolean {
   return (
     lesson.status !== 'planned' &&
@@ -53,8 +53,8 @@ export function isLocked(lesson: Lesson, ledgers: Ledger[]): boolean {
 }
 
 /**
- * Нова ціна для учня з дати fromDate. Повертає лише змінені уроки;
- * проведені й оплачені не чіпає.
+ * New price for a student from fromDate. Returns only changed lessons;
+ * completed and paid ones are left alone.
  */
 export function applyPriceChange(
   lessons: Lesson[],

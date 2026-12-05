@@ -1,6 +1,6 @@
 import type { Pricing } from './types';
 
-/** Нові типи ставок (наприклад, за годину з урахуванням тривалості) додаються тут. */
+/** New rate types (for example hourly, using duration) are added here. */
 export function priceFor(pricing: Pricing): number {
   switch (pricing.type) {
     case 'perLesson':

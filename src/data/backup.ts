@@ -8,7 +8,7 @@ const names = ['students', 'series', 'lessons', 'payments'];
 export async function downloadBackup(): Promise<void> {
   const entries = await Promise.all(
     names.map(async (name) => {
-      // Лише з сервера: неповна копія з кешу гірша за помилку.
+      // Server only: an incomplete copy from cache is worse than an error.
       const snapshot = await getDocsFromServer(collection(db, name));
       return [name, snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))] as const;
     }),

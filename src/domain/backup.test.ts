@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { toExportJson } from './backup';
 
-describe('експорт', () => {
-  it('зберігає ID, вкладені поля та перетворює Timestamp на ISO', () => {
+describe('export', () => {
+  it('keeps IDs and nested fields and converts Timestamp to ISO', () => {
     const at = new Date('2026-12-05T10:00:00Z');
     const json = toExportJson(
       { lessons: [{ id: 'l1', data: { startAt: { toDate: () => at }, list: [{ a: 1 }] } }] },

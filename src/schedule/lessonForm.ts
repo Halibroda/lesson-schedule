@@ -11,7 +11,7 @@ export interface Slot {
 
 export interface FormValues {
   studentIds: string[];
-  /** Ціни як текст із поля вводу, у гривнях. */
+  /** Prices as input text, in hryvnias. */
   prices: Record<string, string>;
   date: string;
   time: string;
@@ -19,16 +19,16 @@ export interface FormValues {
   duration: number | string;
   note: string;
   repeat: boolean;
-  /** Дні щотижневого уроку: ключ — день тижня 1–7. */
+  /** Days of a weekly lesson: key is weekday 1–7. */
   slots: Record<string, Slot>;
-  /** Новий урок одразу зберегти проведеним (для минулих). */
+  /** Save a new lesson as completed right away (for past ones). */
   done: boolean;
   status: Lesson['status'];
   billable: Record<string, boolean>;
   endDate: string;
 }
 
-export const priceText = (amountMinor: number) => String(amountMinor / 100).replace('.', ',');
+export const priceText = (amountMinor: number) => String(amountMinor / 100);
 
 export function kyivTime(moment: Date): string {
   return DateTime.fromJSDate(moment, { zone: ZONE }).toFormat('HH:mm');
@@ -83,7 +83,7 @@ export function seriesValues(series: Series): FormValues {
   };
 }
 
-/** Новим учасникам підставляє їхню ставку, а для першого ще й тривалість. */
+/** Fills in each new participant's rate, and the duration for the first one. */
 export function withStudents(
   values: FormValues,
   studentIds: string[],
@@ -121,22 +121,22 @@ export function participantList(values: FormValues) {
 export const isDuration = (value: number | string) => Number.isInteger(value) && Number(value) > 0;
 
 export function validate(values: FormValues, mode: 'single' | 'following'): string | null {
-  if (values.studentIds.length === 0) return 'Оберіть хоча б одного учня.';
+  if (values.studentIds.length === 0) return 'Choose at least one student.';
   if (values.studentIds.some((id) => parseMoney(values.prices[id] ?? '') === null)) {
-    return 'Вкажіть ціну для кожного учня, наприклад 400.';
+    return 'Enter a price for each student, for example 400.';
   }
-  if (mode === 'single' && !values.date) return 'Вкажіть дату.';
+  if (mode === 'single' && !values.date) return 'Enter a date.';
   const slots = values.repeat ? Object.values(values.slots) : [values];
-  if (slots.length === 0) return 'Оберіть хоча б один день тижня.';
-  if (slots.some((slot) => !slot.time)) return 'Вкажіть час.';
-  if (slots.some((slot) => !isDuration(slot.duration))) return 'Вкажіть тривалість у хвилинах.';
+  if (slots.length === 0) return 'Choose at least one weekday.';
+  if (slots.some((slot) => !slot.time)) return 'Enter a time.';
+  if (slots.some((slot) => !isDuration(slot.duration))) return 'Enter a duration in minutes.';
   if (values.repeat && values.endDate && values.endDate < values.date) {
-    return 'Кінець повторення раніше за перший урок.';
+    return 'The repeat end is earlier than the first lesson.';
   }
   return null;
 }
 
-/** Серії, які відповідають обраним дням (без учасників). */
+/** Series matching the chosen days (without participants). */
 export function slotSeries(values: FormValues) {
   return Object.entries(values.slots).map(([weekday, slot]) => ({
     weekday: Number(weekday),

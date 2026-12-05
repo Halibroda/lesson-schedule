@@ -4,7 +4,7 @@ import { db } from '../lib/firebase';
 import { toLesson, toPayment } from './converters';
 import { useQueryData } from './useQueryData';
 
-/** Усі уроки та платежі — для підсумків по всіх учнях. */
+/** All lessons and payments, for totals across students. */
 export function useAllMoney() {
   const lessonsQuery = useMemo(() => query(collection(db, 'lessons')), []);
   const paymentsQuery = useMemo(() => query(collection(db, 'payments')), []);

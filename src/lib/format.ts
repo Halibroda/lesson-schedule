@@ -1,11 +1,11 @@
-/** YYYY-MM-DD → ДД.ММ.РРРР */
+/** YYYY-MM-DD → DD/MM/YYYY */
 export function formatDate(date: string): string {
-  return date.split('-').reverse().join('.');
+  return date.split('-').reverse().join('/');
 }
 
-const weekdays = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** "вт, 08.12.2026, 14:00" */
+/** "Tue, 08/12/2026, 14:00" */
 export function formatDateTime(date: string, time: string): string {
   const weekday = weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()];
   return `${weekday}, ${formatDate(date)}, ${time}`;

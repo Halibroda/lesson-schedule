@@ -7,7 +7,7 @@ import { priceFor } from '../domain/pricing';
 import type { Student } from '../domain/types';
 
 interface Props {
-  /** Без student форма створює нового учня. */
+  /** Without a student the form creates a new one. */
   student?: Student;
   onClose: () => void;
 }
@@ -19,16 +19,16 @@ export function StudentForm({ student, onClose }: Props) {
     initialValues: {
       name: student?.name ?? '',
       contact: student?.contact ?? '',
-      rate: student ? String(priceFor(student.pricing) / 100).replace('.', ',') : '',
+      rate: student ? String(priceFor(student.pricing) / 100) : '',
       duration: student?.defaultDurationMin ?? 60,
       note: student?.note ?? '',
     },
     validate: {
       name: (value) =>
-        !value.trim() ? 'Вкажіть ім’я' : value.length > 200 ? 'Занадто довге ім’я' : null,
-      rate: (value) => (parseMoney(value) === null ? 'Вкажіть суму, наприклад 500' : null),
+        !value.trim() ? 'Enter a name' : value.length > 200 ? 'The name is too long' : null,
+      rate: (value) => (parseMoney(value) === null ? 'Enter an amount, for example 500' : null),
       duration: (value) =>
-        Number.isInteger(value) && value > 0 ? null : 'Вкажіть тривалість у хвилинах',
+        Number.isInteger(value) && value > 0 ? null : 'Enter a duration in minutes',
     },
   });
 
@@ -53,32 +53,32 @@ export function StudentForm({ student, onClose }: Props) {
   });
 
   return (
-    <Modal opened onClose={onClose} title={student ? 'Редагувати учня' : 'Новий учень'}>
+    <Modal opened onClose={onClose} title={student ? 'Edit student' : 'New student'}>
       <form onSubmit={submit} noValidate>
         <Stack>
-          <TextInput label="Ім’я" withAsterisk data-autofocus {...form.getInputProps('name')} />
-          <TextInput label="Контакт" placeholder="Телефон або Telegram" {...form.getInputProps('contact')} />
+          <TextInput label="Name" withAsterisk data-autofocus {...form.getInputProps('name')} />
+          <TextInput label="Contact" placeholder="Phone or Telegram" {...form.getInputProps('contact')} />
           <TextInput
-            label="Ставка за урок, грн"
+            label="Rate per lesson, UAH"
             withAsterisk
             inputMode="decimal"
-            description={student ? 'Ціни вже створених уроків не зміняться.' : undefined}
+            description={student ? 'Prices of existing lessons will not change.' : undefined}
             {...form.getInputProps('rate')}
           />
           <NumberInput
-            label="Тривалість уроку, хв"
+            label="Lesson duration, min"
             min={1}
             allowDecimal={false}
             {...form.getInputProps('duration')}
           />
-          <Textarea label="Нотатка" autosize minRows={2} {...form.getInputProps('note')} />
-          {failed && <Alert color="red">Не вдалося зберегти. Спробуйте ще раз.</Alert>}
+          <Textarea label="Note" autosize minRows={2} {...form.getInputProps('note')} />
+          {failed && <Alert color="red">Could not save. Try again.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
-              Скасувати
+              Cancel
             </Button>
             <Button type="submit" loading={saving}>
-              Зберегти
+              Save
             </Button>
           </Group>
         </Stack>

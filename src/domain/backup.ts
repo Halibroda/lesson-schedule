@@ -1,4 +1,4 @@
-/** Дані бази у читабельному JSON: дати записуються рядками ISO. */
+/** Database data as readable JSON: dates are written as ISO strings. */
 export function toExportJson(
   collections: Record<string, { id: string; data: Record<string, unknown> }[]>,
   exportedAt: Date,

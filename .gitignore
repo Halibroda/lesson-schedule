@@ -11,5 +11,5 @@ dist/
 .DS_Store
 .claude/
 
-# Експорт даних застосунку: містить дані учнів
+# App data export: contains student data
 lesson-schedule-export*.json

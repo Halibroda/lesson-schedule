@@ -1,10 +1,10 @@
-# Розклад уроків
+# Lesson Schedule
 
-Вебзастосунок для викладача приватних уроків: розклад, проведення й оплата, баланс учнів.
+A web app for a private tutor: schedule, attendance and payments, student balances.
 
-## Запуск локально
+## Running locally
 
-Потрібні Node.js 24, Java і Firebase CLI.
+Requires Node.js 24, Java and the Firebase CLI.
 
 ```bash
 npm install
@@ -14,42 +14,42 @@ npm install
 npm run emulators
 ```
 
-У другому терміналі:
+In a second terminal:
 
 ```bash
 npm run dev
 ```
 
-## Доступ
+## Access
 
-Увійти можуть лише пошти зі списку `allowedUsers`. Коли емулятори запущені, додайте тестову:
+Only emails listed in `allowedUsers` can sign in. With the emulators running, add a test one:
 
 ```bash
 npm run allow -- teacher@example.com
 ```
 
-У вікні входу емулятора створіть тестовий акаунт із цією самою поштою.
+In the emulator sign-in window, create a test account with the same email.
 
-На справжньому проєкті документ `allowedUsers/<пошта малими літерами>` створюється вручну в консолі Firebase.
+In a real project the `allowedUsers/<lowercase email>` document is created by hand in the Firebase console.
 
-Вигадані учні, уроки та платежі для емулятора:
+Made-up students, lessons and payments for the emulator:
 
 ```bash
 npm run seed
 ```
 
-## Перевірки
+## Checks
 
 `npm run lint`, `npm test`, `npm run test:rules`, `npm run build`.
 
-## Деплой
+## Deployment
 
-1. У консолі Firebase (тариф Spark): створіть Firestore у режимі Production в європейському регіоні та ввімкніть вхід через Google.
-2. Скопіюйте `.env.example` у `.env.production` і заповніть конфігом вебзастосунку.
-3. Увійдіть у CLI (`firebase login`) і виконайте, підставивши ID проєкту:
+1. In the Firebase console (Spark plan): create Firestore in Production mode in a European region and enable Google sign-in.
+2. Copy `.env.example` to `.env.production` and fill in the web app config.
+3. Sign in to the CLI (`firebase login`) and run, with your project ID:
 
 ```bash
 npm run deploy -- --project <project-id>
 ```
 
-4. У консолі Firestore створіть колекцію `allowedUsers` і документ, ID якого дорівнює дозволеній пошті малими літерами.
+4. In the Firestore console create the `allowedUsers` collection and a document whose ID is the allowed email in lowercase.

@@ -1,4 +1,4 @@
-// Фабрики для тестів.
+// Test factories.
 import { chargesForStudent } from './charges';
 import { kyivDateTime } from './dates';
 import { buildLedger } from './ledger';

@@ -18,10 +18,10 @@ interface Props {
   onSubmit: (done: Lesson, payments: PaymentInput[]) => void;
 }
 
-/** Проведення уроку: хто був і хто одразу заплатив. */
+/** Completing a lesson: who attended and who paid right away. */
 export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
   const [present, setPresent] = useState(lesson.studentIds);
-  /** Сума тексту для тих, хто платить зараз. Немає ключа — не платить. */
+  /** Amount text for those paying now. No key means not paying. */
   const [paying, setPaying] = useState<Record<string, string>>({});
   const [data, setData] = useState<StudentData[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
       .then((loaded) => active && setData(loaded))
       .catch((e) => {
         console.error(e);
-        if (active) setError('Не вдалося завантажити баланси. Провести урок можна й без оплати.');
+        if (active) setError('Could not load balances. You can still complete the lesson without payment.');
       });
     return () => {
       active = false;
@@ -49,7 +49,7 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
     for (const [studentId, text] of Object.entries(paying)) {
       if (!present.includes(studentId)) continue;
       const amountMinor = parseMoney(text);
-      if (!amountMinor) return setError(`Вкажіть суму платежу: ${nameOf(studentId)}.`);
+      if (!amountMinor) return setError(`Enter the payment amount: ${nameOf(studentId)}.`);
       payments.push({ studentId, amountMinor, paidOn: kyivDate(new Date()), note: '' });
     }
     onSubmit(done, payments);
@@ -66,8 +66,8 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
 
   return (
     <Stack gap="xs">
-      <Text fw={600}>Хто був на уроці та хто заплатив</Text>
-      {!data && !error && <Loader size="sm" aria-label="Завантаження балансів" />}
+      <Text fw={600}>Who attended and who paid</Text>
+      {!data && !error && <Loader size="sm" aria-label="Loading balances" />}
       {lesson.studentIds.map((id) => {
         const here = present.includes(id);
         const student = data?.find((d) => d.studentId === id);
@@ -79,7 +79,7 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
           <Paper key={id} withBorder p="xs">
             <Stack gap="xs">
               <Checkbox
-                label={`${nameOf(id)}: був на уроці`}
+                label={`${nameOf(id)}: attended`}
                 checked={here}
                 onChange={(e) => {
                   const checked = e.currentTarget.checked;
@@ -88,20 +88,20 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
               />
               {info && info.needed === 0 && !free && (
                 <Text size="sm" c="green">
-                  Урок уже покритий коштами на балансі.
+                  The lesson is already covered by the balance.
                 </Text>
               )}
               {info && info.needed > 0 && (
                 <>
                   <Checkbox
-                    label="Оплатив зараз"
+                    label="Paid now"
                     checked={text !== undefined}
                     onChange={() => togglePaying(id, info.suggested)}
                   />
                   {text !== undefined && (
                     <>
                       <TextInput
-                        label="Сума, грн"
+                        label="Amount, UAH"
                         inputMode="decimal"
                         value={text}
                         onChange={(e) => {
@@ -112,9 +112,9 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
                       {amount !== null && amount < info.needed && (
                         <Alert color="orange" p="xs">
                           {info.olderDebt > 0
-                            ? `Є борг за старіші уроки ${formatMoney(info.olderDebt)}, гроші спершу закриють його. `
+                            ? `There is ${formatMoney(info.olderDebt)} of debt for older lessons, money covers it first. `
                             : ''}
-                          Цей урок лишиться неоплаченим.{' '}
+                          This lesson will stay unpaid.{' '}
                           <Anchor
                             component="button"
                             type="button"
@@ -123,7 +123,7 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
                               setPaying((c) => ({ ...c, [id]: priceText(info.needed) }))
                             }
                           >
-                            Внести {formatMoney(info.needed)}
+                            Pay {formatMoney(info.needed)}
                           </Anchor>
                         </Alert>
                       )}
@@ -138,10 +138,10 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
       {error && <Alert color="red">{error}</Alert>}
       <Group justify="flex-end">
         <Button variant="default" onClick={onBack}>
-          Назад
+          Back
         </Button>
         <Button color="green" onClick={submit} loading={saving}>
-          Відмітити проведеним
+          Mark as completed
         </Button>
       </Group>
     </Stack>

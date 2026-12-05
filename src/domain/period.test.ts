@@ -13,8 +13,8 @@ const lessons = [
   lesson('2027-01-01'),
 ];
 
-describe('зароблене за період', () => {
-  it('рахує нарахування і платежі з обома межами включно', () => {
+describe('earned in period', () => {
+  it('counts charges and payments with both bounds inclusive', () => {
     const payments = [payment('2026-11-30', 100), payment('2026-12-31', 5000)];
     expect(earnedInPeriod(lessons, payments, december)).toEqual({
       earned: 55000,
@@ -24,8 +24,8 @@ describe('зароблене за період', () => {
   });
 });
 
-describe('до сплати за період', () => {
-  it('враховує старий борг, неоплачене, заплановане та вільні кошти', () => {
+describe('due for period', () => {
+  it('includes old debt, unpaid, planned and free credit', () => {
     const ledger = ledgerFor(lessons, [payment('2026-12-02', 10000)]);
     expect(dueForPeriod(ledger, lessons, 'a', december)).toEqual({
       debtBefore: 20000,
@@ -36,20 +36,20 @@ describe('до сплати за період', () => {
     });
   });
 
-  it('не буває від’ємним при великій передоплаті', () => {
+  it('is never negative with a large prepayment', () => {
     const ledger = ledgerFor(lessons, [payment('2026-12-02', 500000)]);
     expect(dueForPeriod(ledger, lessons, 'a', december).total).toBe(0);
   });
 });
 
-describe('київські дати', () => {
-  it('визначає день за Києвом, а не за UTC', () => {
+describe('Kyiv dates', () => {
+  it('uses the Kyiv day, not UTC', () => {
     expect(kyivDate(new Date('2026-11-30T22:30:00Z'))).toBe('2026-12-01');
   });
 });
 
-describe('місяць', () => {
-  it('повертає межі поточного та попереднього', () => {
+describe('month', () => {
+  it('returns bounds of the current and previous month', () => {
     expect(monthPeriod('2026-12-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
     expect(monthPeriod('2027-01-15', -1)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
   });

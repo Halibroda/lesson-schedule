@@ -3,7 +3,7 @@ import type { Lesson, Payment, Student } from '../domain/types';
 
 type Snapshot = QueryDocumentSnapshot<DocumentData>;
 
-// Firestore зберігає Timestamp, доменні функції працюють із Date.
+// Firestore stores Timestamp, domain functions work with Date.
 const toDate = (value: unknown) => (value as Timestamp).toDate();
 
 export function toStudent(snapshot: Snapshot): Student {

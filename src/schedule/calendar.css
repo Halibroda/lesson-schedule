@@ -30,7 +30,7 @@
   opacity: 0.7;
 }
 
-/* Перетин у часі: червона рамка в сітці та червона крапка у списку. */
+/* Time overlap: red border in the grid and red background in the list. */
 .fc .fc-event.lesson-conflict {
   --fc-event-border-color: var(--mantine-color-red-6);
 }

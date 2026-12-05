@@ -10,32 +10,32 @@ const data = (lessons = [today], payments = [] as ReturnType<typeof payment>[]) 
   payments,
 });
 
-describe('оплата під час проведення', () => {
-  it('без боргу пропонує ціну уроку', () => {
+describe('payment on completion', () => {
+  it('suggests the lesson price when there is no debt', () => {
     expect(payNow(data(), today)).toEqual({ needed: 20000, olderDebt: 0, suggested: 20000 });
   });
 
-  it('враховує вільні кошти', () => {
+  it('takes free credit into account', () => {
     const result = payNow(data([today], [payment('2026-12-01', 5000)]), today);
     expect(result).toMatchObject({ needed: 15000, suggested: 15000 });
   });
 
-  it('нічого не треба, якщо передоплати вистачає', () => {
+  it('needs nothing if the prepayment is enough', () => {
     expect(payNow(data([today], [payment('2026-12-01', 20000)]), today).needed).toBe(0);
   });
 
-  it('показує старий борг, який закриється першим', () => {
+  it('shows older debt that is covered first', () => {
     const result = payNow(data([lesson('2026-12-01'), today]), today);
     expect(result).toEqual({ needed: 40000, olderDebt: 20000, suggested: 20000 });
   });
 
-  it('платіж разом із проведенням не вимагає підтвердження для минулого уроку', () => {
+  it('a payment made on completion needs no confirmation for a past lesson', () => {
     const paid = data([today], [payment('2026-12-08', 20000)]);
     const impacts = changeImpacts([paid], {
       saveLessons: [lesson('2026-12-01')],
       addPayments: [payment('2026-12-09', 20000)],
     });
-    // Баланс і статуси наявних уроків не змінюються, тож наслідків немає.
+    // Balance and statuses of existing lessons do not change, so there is no impact.
     expect(impacts).toEqual([]);
   });
 });

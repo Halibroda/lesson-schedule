@@ -8,7 +8,7 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    // Доступ мають лише ті, чия пошта є в колекції allowedUsers.
+    // Access is limited to emails present in the allowedUsers collection.
     function allowed() {
       return verified()
         && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email));
@@ -76,8 +76,8 @@ service cloud.firestore {
         && data().createdAt is timestamp;
     }
 
-    // Список доступу редагується лише в консолі Firebase.
-    // Кожен бачить тільки запис про себе.
+    // The access list is edited only in the Firebase console.
+    // Everyone can see only their own entry.
     match /allowedUsers/{email} {
       allow get: if verified() && request.auth.token.email == email;
       allow list, write: if false;

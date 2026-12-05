@@ -12,25 +12,25 @@ export interface LedgerPayment extends Payment {
 }
 
 export interface Ledger {
-  /** Від найстарішого. */
+  /** Oldest first. */
   charges: LedgerCharge[];
   payments: LedgerPayment[];
-  /** Платежі, ще не витрачені на оплачені уроки. */
+  /** Payments not yet spent on paid lessons. */
   freeCredit: number;
-  /** Сума неоплачених уроків. */
+  /** Total of unpaid lessons. */
   debt: number;
-  /** Усі платежі мінус усі нарахування. */
+  /** All payments minus all charges. */
   balance: number;
 }
 
 /**
- * Розподіляє платежі одного учня в одній валюті на уроки від найстарішого.
- * Урок оплачений лише повністю; поки старіший не покритий, новіші чекають.
+ * Allocates one student's payments in one currency to lessons, oldest first.
+ * A lesson is paid only in full; while an older one is not covered, newer ones wait.
  */
 export function buildLedger(charges: Charge[], payments: Payment[]): Ledger {
   assertSameCurrency([...charges, ...payments]);
   if (new Set([...charges, ...payments].map((item) => item.studentId)).size > 1) {
-    throw new Error('Баланс рахується окремо для кожного учня');
+    throw new Error('Balance is calculated per student');
   }
 
   const sortedCharges = [...charges].sort(
@@ -52,7 +52,7 @@ export function buildLedger(charges: Charge[], payments: Payment[]): Ledger {
 
   const ledgerCharges = sortedCharges.map((charge): LedgerCharge => {
     const result: LedgerCharge = { ...charge, paid: false, coveredBy: [] };
-    // Безкоштовний урок нічого не чекає й нікого не блокує.
+    // A free lesson waits for nothing and blocks nothing.
     if (charge.amountMinor === 0) return { ...result, paid: true };
     if (blocked || freeCredit < charge.amountMinor) {
       blocked = true;

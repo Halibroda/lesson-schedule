@@ -30,26 +30,26 @@ export function ImpactDialog({ confirmation, nameOf, onClose }: Props) {
           <div key={studentId}>
             <Text fw={600}>{nameOf(studentId)}</Text>
             <Text size="sm">
-              Баланс: {formatMoney(impact.balanceBefore)} → {formatMoney(impact.balanceAfter)}
+              Balance: {formatMoney(impact.balanceBefore)} → {formatMoney(impact.balanceAfter)}
             </Text>
             {impact.becameUnpaid.length > 0 && (
               <Alert color="red" p="xs">
-                Стануть неоплаченими: {dates(impact.becameUnpaid)}
+                Will become unpaid: {dates(impact.becameUnpaid)}
               </Alert>
             )}
             {impact.removedPaid.length > 0 && (
               <Text size="sm">
-                Оплачені уроки, що не будуть нараховуватись: {dates(impact.removedPaid)}
+                Paid lessons that will no longer be charged: {dates(impact.removedPaid)}
               </Text>
             )}
             {impact.becamePaid.length > 0 && (
-              <Text size="sm">Стануть оплаченими: {dates(impact.becamePaid)}</Text>
+              <Text size="sm">Will become paid: {dates(impact.becamePaid)}</Text>
             )}
           </div>
         ))}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Скасувати
+            Cancel
           </Button>
           <Button
             color="orange"
@@ -58,7 +58,7 @@ export function ImpactDialog({ confirmation, nameOf, onClose }: Props) {
               confirmation.action();
             }}
           >
-            Підтвердити
+            Confirm
           </Button>
         </Group>
       </Stack>

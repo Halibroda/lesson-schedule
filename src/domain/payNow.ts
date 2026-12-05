@@ -5,15 +5,15 @@ import { sum } from './money';
 import type { Lesson, Payment } from './types';
 
 export interface PayNow {
-  /** Скільки треба внести, щоб цей урок став оплаченим. */
+  /** How much must be paid for this lesson to become paid. */
   needed: number;
-  /** Неоплачені старіші уроки: гроші спершу закриють їх. */
+  /** Older unpaid lessons: money covers them first. */
   olderDebt: number;
-  /** Сума, яку пропонуємо за замовчуванням: за цей урок з урахуванням вільних коштів. */
+  /** Default suggestion: for this lesson, taking free credit into account. */
   suggested: number;
 }
 
-/** lesson — урок у тому вигляді, в якому він буде збережений проведеним. */
+/** lesson: as it will be saved once completed. */
 export function payNow({ studentId, lessons, payments }: StudentData, lesson: Lesson): PayNow {
   const next = [...lessons.filter((l) => l.id !== lesson.id), lesson];
   const ledger = buildLedger(chargesForStudent(next, studentId), payments);

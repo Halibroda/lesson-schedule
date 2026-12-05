@@ -6,7 +6,7 @@ export interface QueryData<T> {
   failed: boolean;
 }
 
-/** Живий результат запиту. query та convert мають бути стабільними (useMemo, функція модуля). */
+/** Live query result. query and convert must be stable (useMemo, module function). */
 export function useQueryData<T>(
   query: Query,
   convert: (snapshot: QueryDocumentSnapshot<DocumentData>) => T,
@@ -29,6 +29,6 @@ export function useQueryData<T>(
     [query, convert],
   );
 
-  // Поки новий запит не відповів, не показуємо дані попереднього (іншого учня).
+  // Until the new query responds, do not show data of the previous one (another student).
   return state.query === query ? state : { data: null, failed: false };
 }

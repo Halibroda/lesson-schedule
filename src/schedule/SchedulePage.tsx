@@ -1,5 +1,5 @@
 import type { DatesSetArg, EventChangeArg } from '@fullcalendar/core';
-import ukLocale from '@fullcalendar/core/locales/uk';
+import enGbLocale from '@fullcalendar/core/locales/en-gb';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import listPlugin from '@fullcalendar/list';
@@ -52,7 +52,7 @@ export function SchedulePage() {
     );
   }
 
-  // Перетягування та зміна тривалості стосуються лише цього уроку.
+  // Dragging and resizing affect only this lesson.
   async function move({ event, revert }: EventChangeArg) {
     const lesson = event.extendedProps.lesson as Lesson;
     setMoveFailed(false);
@@ -77,16 +77,16 @@ export function SchedulePage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Розклад</Title>
-        <Button onClick={() => setTarget(now())}>Додати урок</Button>
+        <Title order={2}>Schedule</Title>
+        <Button onClick={() => setTarget(now())}>Add lesson</Button>
       </Group>
       {(lessons.failed || students.failed) && (
-        <Alert color="red">Не вдалося завантажити розклад.</Alert>
+        <Alert color="red">Could not load the schedule.</Alert>
       )}
-      {moveFailed && <Alert color="red">Не вдалося перенести урок.</Alert>}
+      {moveFailed && <Alert color="red">Could not move the lesson.</Alert>}
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, luxonPlugin]}
-        locale={ukLocale}
+        locale={enGbLocale}
         timeZone={ZONE}
         initialView={narrow ? 'listWeek' : 'timeGridWeek'}
         headerToolbar={

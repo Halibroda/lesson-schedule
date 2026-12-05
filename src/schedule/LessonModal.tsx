@@ -72,7 +72,7 @@ export function LessonModal({ target, students, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState<'delete' | 'stop' | null>(null);
   const [unlocked, setUnlocked] = useState(false);
-  /** Який крок відмічається: проведення чи скасування, з учасниками. */
+  /** Which step is being confirmed: completion or cancellation, with participants. */
   const [step, setStep] = useState<'done' | 'cancel' | null>(null);
   const [checked, setChecked] = useState<string[]>([]);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -83,7 +83,7 @@ export function LessonModal({ target, students, onClose }: Props) {
 
   const charged = lesson ? Object.values(lesson.participants).some((p) => p.billable) : false;
   const cancelled = lesson?.status === 'cancelled';
-  // Проведені та платно скасовані уроки впливають на баланс: редагування лише після розблокування.
+  // Completed and charged cancellations affect the balance: editing only after unlocking.
   const accounted = lesson?.status === 'done' || (cancelled && charged);
   const editable = accounted ? unlocked : !cancelled;
   const planned = !lesson || lesson.status === 'planned';
@@ -94,7 +94,7 @@ export function LessonModal({ target, students, onClose }: Props) {
   const options = students
     .filter((s) => !s.archived || values.studentIds.includes(s.id))
     .map((s) => ({ value: s.id, label: s.name }));
-  const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? 'Невідомий учень';
+  const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? 'Unknown student';
 
   async function run(action: () => Promise<void>) {
     setSaving(true);
@@ -104,7 +104,7 @@ export function LessonModal({ target, students, onClose }: Props) {
       onClose();
     } catch (e) {
       console.error(e);
-      setError('Не вдалося зберегти. Спробуйте ще раз.');
+      setError('Could not save. Try again.');
       setSaving(false);
     }
   }
@@ -118,16 +118,16 @@ export function LessonModal({ target, students, onClose }: Props) {
     }
     try {
       const series = await getSeries(lesson!.seriesId!);
-      if (!series) throw new Error('Серію не знайдено');
+      if (!series) throw new Error('Series not found');
       setValues(seriesValues(series));
       setMode(next);
     } catch (e) {
       console.error(e);
-      setError('Не вдалося завантажити серію.');
+      setError('Could not load the series.');
     }
   }
 
-  /** Зберігає, а якщо зміна зачіпає гроші проведеного уроку, спершу показує наслідки. */
+  /** Saves; if the change affects money of a completed lesson, shows the impact first. */
   async function guarded(change: Change, studentIds: string[], always: boolean) {
     setSaving(true);
     setError(null);
@@ -141,13 +141,13 @@ export function LessonModal({ target, students, onClose }: Props) {
       const impacts = changeImpacts(await loadStudentData(studentIds), change);
       setSaving(false);
       if (always || impacts.some((i) => i.impact.needsConfirmation)) {
-        setConfirmation({ title: 'Перевірте зміни', impacts, action: () => void apply() });
+        setConfirmation({ title: 'Review changes', impacts, action: () => void apply() });
       } else {
         await apply();
       }
     } catch (e) {
       console.error(e);
-      setError('Не вдалося перевірити оплати. Спробуйте ще раз.');
+      setError('Could not check payments. Try again.');
       setSaving(false);
     }
   }
@@ -198,7 +198,7 @@ export function LessonModal({ target, students, onClose }: Props) {
           generateLessons({ ...s, id: 'check', generatedUntil: '' }, s.endDate).length === 0,
       );
       if (empty) {
-        setError('До кінцевої дати є день без жодного уроку. Приберіть його або змініть дату.');
+        setError('One of the days has no lesson before the end date. Remove it or change the date.');
         return;
       }
       void run(() => createSeries(series));
@@ -208,7 +208,7 @@ export function LessonModal({ target, students, onClose }: Props) {
     const startAt = kyivDateTime(values.date, values.time);
     const status = lesson ? values.status : values.done ? 'done' : 'planned';
     if (status === 'done' && values.date > today) {
-      setError('Майбутній урок не можна відмітити проведеним.');
+      setError('A future lesson cannot be marked as completed.');
       return;
     }
     const moved =
@@ -242,7 +242,7 @@ export function LessonModal({ target, students, onClose }: Props) {
 
   function openStep(next: 'done' | 'cancel') {
     setStep(next);
-    // Скасування за замовчуванням без оплати.
+    // Cancellation is without charge by default.
     setChecked([]);
   }
 
@@ -257,13 +257,13 @@ export function LessonModal({ target, students, onClose }: Props) {
       });
       setSaving(false);
       if (impacts.some((i) => i.impact.needsConfirmation)) {
-        setConfirmation({ title: 'Перевірте зміни', impacts, action: () => void apply() });
+        setConfirmation({ title: 'Review changes', impacts, action: () => void apply() });
       } else {
         await apply();
       }
     } catch (e) {
       console.error(e);
-      setError('Не вдалося зберегти. Спробуйте ще раз.');
+      setError('Could not save. Try again.');
       setSaving(false);
     }
   }
@@ -280,7 +280,7 @@ export function LessonModal({ target, students, onClose }: Props) {
       ),
     });
 
-  const title = !lesson ? 'Новий урок' : editable ? 'Редагувати урок' : 'Урок';
+  const title = !lesson ? 'New lesson' : editable ? 'Edit lesson' : 'Lesson';
 
   return (
     <Modal opened onClose={onClose} title={title}>
@@ -288,10 +288,10 @@ export function LessonModal({ target, students, onClose }: Props) {
         {lesson && !editable && (
           <>
             <Alert color={cancelled ? 'gray' : 'green'}>
-              {cancelled ? (charged ? 'Скасований з оплатою' : 'Скасований') : 'Проведений'}
+              {cancelled ? (charged ? 'Cancelled with charge' : 'Cancelled') : 'Completed'}
             </Alert>
             <Text>
-              {formatDate(kyivDate(lesson.startAt))}, {values.time}, {lesson.durationMin} хв
+              {formatDate(kyivDate(lesson.startAt))}, {values.time}, {lesson.durationMin} min
             </Text>
             {lesson.studentIds.map((id) => {
               const participant = lesson.participants[id]!;
@@ -304,16 +304,16 @@ export function LessonModal({ target, students, onClose }: Props) {
                   </Text>
                   {!participant.billable ? (
                     <Badge color="gray" variant="light">
-                      Не нараховано
+                      Not charged
                     </Badge>
                   ) : charge?.paid ? (
                     <Badge color="green" variant="light">
-                      Оплачено
+                      Paid
                     </Badge>
                   ) : charge ? (
                     <Group gap="xs">
                       <Badge color="red" variant="light">
-                        Не оплачено
+                        Unpaid
                       </Badge>
                       <Button
                         size="compact-sm"
@@ -325,7 +325,7 @@ export function LessonModal({ target, students, onClose }: Props) {
                           })
                         }
                       >
-                        Внести платіж
+                        Add payment
                       </Button>
                     </Group>
                   ) : null}
@@ -341,14 +341,14 @@ export function LessonModal({ target, students, onClose }: Props) {
             {accounted && (
               <>
                 <Alert color="orange">
-                  Урок уже врахований у балансі. Перед збереженням буде показано наслідки.
+                  This lesson is already counted in the balance. The impact is shown before saving.
                 </Alert>
                 <NativeSelect
-                  label="Статус"
+                  label="Status"
                   data={[
-                    { value: 'done', label: 'Проведений' },
-                    { value: 'cancelled', label: 'Скасований' },
-                    { value: 'planned', label: 'Запланований' },
+                    { value: 'done', label: 'Completed' },
+                    { value: 'cancelled', label: 'Cancelled' },
+                    { value: 'planned', label: 'Planned' },
                   ]}
                   value={values.status}
                   onChange={(e) => {
@@ -368,20 +368,20 @@ export function LessonModal({ target, students, onClose }: Props) {
                 value={mode}
                 onChange={(v) => void switchMode(v as 'single' | 'following')}
                 data={[
-                  { value: 'single', label: 'Лише цей' },
-                  { value: 'following', label: 'Цей і наступні' },
+                  { value: 'single', label: 'This one only' },
+                  { value: 'following', label: 'This and following' },
                 ]}
               />
             )}
             {mode === 'following' && (
               <Text size="sm" c="dimmed">
-                Зміни діятимуть із {formatDate(fromDate)}. Проведені та скасовані уроки не
-                зміняться.
+                Changes apply from {formatDate(fromDate)}. Completed and cancelled lessons will not
+                change.
               </Text>
             )}
             <MultiSelect
-              label="Учні"
-              description="Кілька учнів — груповий урок"
+              label="Students"
+              description="Several students make a group lesson"
               data={options}
               value={values.studentIds}
               onChange={(ids) => setValues((v) => withStudents(v, ids, students))}
@@ -391,12 +391,12 @@ export function LessonModal({ target, students, onClose }: Props) {
               onDropdownClose={() => setStudentsOpen(false)}
               onOptionSubmit={() => setStudentsOpen(false)}
               onClick={() => setStudentsOpen(true)}
-              nothingFoundMessage="Не знайдено"
+              nothingFoundMessage="Nothing found"
             />
             {values.studentIds.map((id) => (
               <TextInput
                 key={id}
-                label={`Ціна для: ${nameOf(id)}, грн`}
+                label={`Price for ${nameOf(id)}, UAH`}
                 inputMode="decimal"
                 value={values.prices[id] ?? ''}
                 onChange={(e) => set({ prices: { ...values.prices, [id]: e.currentTarget.value } })}
@@ -407,7 +407,7 @@ export function LessonModal({ target, students, onClose }: Props) {
               values.studentIds.map((id) => (
                 <Checkbox
                   key={id}
-                  label={`Нараховувати: ${nameOf(id)}`}
+                  label={`Charge ${nameOf(id)}`}
                   checked={values.billable[id] ?? true}
                   onChange={(e) =>
                     set({ billable: { ...values.billable, [id]: e.currentTarget.checked } })
@@ -419,8 +419,8 @@ export function LessonModal({ target, students, onClose }: Props) {
                 value={values.repeat ? 'weekly' : 'once'}
                 onChange={(v) => set({ repeat: v === 'weekly', done: false })}
                 data={[
-                  { value: 'once', label: 'Разовий' },
-                  { value: 'weekly', label: 'Щотижневий' },
+                  { value: 'once', label: 'One-off' },
+                  { value: 'weekly', label: 'Weekly' },
                 ]}
               />
             )}
@@ -435,13 +435,13 @@ export function LessonModal({ target, students, onClose }: Props) {
                 <Group grow>
                   <TextInput
                     type="date"
-                    label="Починаючи з"
+                    label="Starting from"
                     value={values.date}
                     onChange={(e) => set({ date: e.currentTarget.value })}
                   />
                   <TextInput
                     type="date"
-                    label="До (необов’язково)"
+                    label="Until (optional)"
                     value={values.endDate}
                     onChange={(e) => set({ endDate: e.currentTarget.value })}
                   />
@@ -453,13 +453,13 @@ export function LessonModal({ target, students, onClose }: Props) {
               {mode === 'single' ? (
                 <TextInput
                   type="date"
-                  label="Дата"
+                  label="Date"
                   value={values.date}
                   onChange={(e) => set({ date: e.currentTarget.value })}
                 />
               ) : (
                 <NativeSelect
-                  label="День тижня"
+                  label="Weekday"
                   data={weekdays}
                   value={values.weekday}
                   onChange={(e) => set({ weekday: e.currentTarget.value })}
@@ -467,13 +467,13 @@ export function LessonModal({ target, students, onClose }: Props) {
               )}
               <TextInput
                 type="time"
-                label="Час (Київ)"
+                label="Time (Kyiv)"
                 value={values.time}
                 onChange={(e) => set({ time: e.currentTarget.value })}
               />
             </Group>
             <NumberInput
-              label="Тривалість, хв"
+              label="Duration, min"
               min={1}
               allowDecimal={false}
               value={values.duration}
@@ -486,7 +486,7 @@ export function LessonModal({ target, students, onClose }: Props) {
             )}
             {!lesson && values.date <= today && (
               <Checkbox
-                label="Уже проведений"
+                label="Already completed"
                 checked={values.done}
                 onChange={(e) => set({ done: e.currentTarget.checked })}
               />
@@ -495,7 +495,7 @@ export function LessonModal({ target, students, onClose }: Props) {
             )}
             {mode === 'single' && !values.repeat && (
               <Textarea
-                label="Нотатка"
+                label="Note"
                 autosize
                 value={values.note}
                 onChange={(e) => set({ note: e.currentTarget.value })}
@@ -518,7 +518,7 @@ export function LessonModal({ target, students, onClose }: Props) {
 
         {step === 'cancel' && (
           <Stack gap="xs">
-            <Text fw={600}>З кого стягнути оплату</Text>
+            <Text fw={600}>Who should be charged</Text>
             <Checkbox.Group value={checked} onChange={setChecked}>
               <Stack gap="xs">
                 {lesson!.studentIds.map((id) => (
@@ -528,10 +528,10 @@ export function LessonModal({ target, students, onClose }: Props) {
             </Checkbox.Group>
             <Group justify="flex-end">
               <Button variant="default" onClick={() => setStep(null)}>
-                Назад
+                Back
               </Button>
               <Button onClick={finishCancel} loading={saving}>
-                Скасувати урок
+                Cancel lesson
               </Button>
             </Group>
           </Stack>
@@ -544,10 +544,10 @@ export function LessonModal({ target, students, onClose }: Props) {
               disabled={saving || kyivDate(lesson.startAt) > today}
               onClick={() => openStep('done')}
             >
-              Проведено
+              Mark completed
             </Button>
             <Button variant="light" color="orange" disabled={saving} onClick={() => openStep('cancel')}>
-              Скасувати урок
+              Cancel lesson
             </Button>
           </Group>
         )}
@@ -557,17 +557,17 @@ export function LessonModal({ target, students, onClose }: Props) {
             <Group gap="xs">
               {accounted && !unlocked && (
                 <Button variant="default" onClick={() => setUnlocked(true)}>
-                  Розблокувати для редагування
+                  Unlock to edit
                 </Button>
               )}
               {lesson && cancelled && !charged && (
                 <Button variant="light" onClick={() => void restore()} disabled={saving}>
-                  Повернути в розклад
+                  Restore to schedule
                 </Button>
               )}
               {lesson && !lesson.seriesId && (!accounted || unlocked) && (
                 <Button variant="subtle" color="red" disabled={saving} onClick={remove}>
-                  {confirming === 'delete' ? 'Точно видалити?' : 'Видалити'}
+                  {confirming === 'delete' ? 'Really delete?' : 'Delete'}
                 </Button>
               )}
               {lesson?.seriesId && editable && mode === 'following' && (
@@ -581,13 +581,13 @@ export function LessonModal({ target, students, onClose }: Props) {
                       : setConfirming('stop')
                   }
                 >
-                  {confirming === 'stop' ? 'Точно припинити?' : 'Припинити серію'}
+                  {confirming === 'stop' ? 'Really stop?' : 'Stop series'}
                 </Button>
               )}
             </Group>
             {editable && (
               <Button onClick={save} loading={saving}>
-                {mode === 'single' && warnings.size > 0 ? 'Зберегти попри конфлікт' : 'Зберегти'}
+                {mode === 'single' && warnings.size > 0 ? 'Save despite conflict' : 'Save'}
               </Button>
             )}
           </Group>

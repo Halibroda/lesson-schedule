@@ -14,25 +14,25 @@ export function AuthGate({ children }: { children: ReactNode }) {
     case 'loading':
       return (
         <Center mih="100vh">
-          <Loader aria-label="Завантаження" />
+          <Loader aria-label="Loading" />
         </Center>
       );
     case 'signedOut':
       return <SignIn />;
     case 'denied':
       return (
-        <Screen title="Немає доступу">
-          <Text ta="center">Пошти {access.user.email} немає в списку доступу.</Text>
-          <Button onClick={() => signOut(auth)}>Увійти з іншим акаунтом</Button>
+        <Screen title="No access">
+          <Text ta="center">{access.user.email} is not on the access list.</Text>
+          <Button onClick={() => signOut(auth)}>Sign in with another account</Button>
         </Screen>
       );
     case 'error':
       return (
-        <Screen title="Не вдалося перевірити доступ">
-          <Text ta="center">Перевірте з’єднання з інтернетом і спробуйте ще раз.</Text>
-          <Button onClick={retry}>Спробувати ще раз</Button>
+        <Screen title="Could not check access">
+          <Text ta="center">Check your internet connection and try again.</Text>
+          <Button onClick={retry}>Try again</Button>
           <Button variant="subtle" onClick={() => signOut(auth)}>
-            Вийти
+            Sign out
           </Button>
         </Screen>
       );
@@ -50,7 +50,7 @@ function SignIn() {
       await signInWithPopup(auth, provider);
     } catch (error) {
       const code = (error as { code?: string }).code;
-      // Закрите користувачем вікно входу не є помилкою.
+      // Closing the sign-in window is not an error.
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
       console.error(error);
       setFailed(true);
@@ -58,11 +58,11 @@ function SignIn() {
   }
 
   return (
-    <Screen title="Розклад уроків">
-      <Button onClick={signIn}>Увійти через Google</Button>
+    <Screen title="Lesson Schedule">
+      <Button onClick={signIn}>Sign in with Google</Button>
       {failed && (
         <Alert color="red">
-          Не вдалося увійти. Перевірте, чи браузер не блокує спливні вікна, і спробуйте ще раз.
+          Could not sign in. Check that your browser is not blocking pop-ups and try again.
         </Alert>
       )}
     </Screen>

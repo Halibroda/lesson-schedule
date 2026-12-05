@@ -12,8 +12,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
 
 /**
- * Попередження про перетини для того, що зараз введено у формі.
- * Ключ — день тижня для щотижневого уроку або 'single' для разового.
+ * Overlap warnings for what is currently entered in the form.
+ * Key is the weekday for a weekly lesson or 'single' for a one-off.
  */
 export function useConflicts(values: FormValues, students: Student[], ownId?: string) {
   const date = DATE.test(values.date) ? values.date : kyivDate(new Date());
@@ -21,7 +21,7 @@ export function useConflicts(values: FormValues, students: Student[], ownId?: st
     const day = DateTime.fromISO(date, { zone: ZONE }).startOf('day');
     const last = values.repeat ? horizonDate(kyivDate(new Date())) : date;
     return [
-      // Попередній день: урок міг початися до півночі.
+      // Previous day: a lesson may have started before midnight.
       day.minus({ days: 1 }).toJSDate(),
       DateTime.fromISO(last, { zone: ZONE }).plus({ days: 1 }).endOf('day').toJSDate(),
     ];
@@ -81,7 +81,7 @@ export function useConflicts(values: FormValues, students: Student[], ownId?: st
     const names = other.studentIds
       .map((id) => students.find((s) => s.id === id)?.name ?? '…')
       .join(', ');
-    warnings.set(key, `Перетинається з: ${names}, ${kyivTime(other.startAt)} - ${kyivTime(end)}`);
+    warnings.set(key, `Overlaps with: ${names}, ${kyivTime(other.startAt)} - ${kyivTime(end)}`);
   }
   return warnings;
 }

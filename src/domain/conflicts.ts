@@ -4,7 +4,7 @@ type Timed = Pick<Lesson, 'id' | 'startAt' | 'durationMin' | 'status'>;
 
 const end = (lesson: Timed) => lesson.startAt.getTime() + lesson.durationMin * 60_000;
 
-/** Уроки перетинаються в часі. Урок встик не конфліктує, скасовані не враховуються. */
+/** Lessons overlap in time. Back-to-back is not a conflict, cancelled are ignored. */
 export function overlaps(a: Timed, b: Timed): boolean {
   return (
     a.id !== b.id &&
@@ -19,7 +19,7 @@ export function conflictingIds(lessons: Timed[]): Set<string> {
   return new Set(lessons.filter((a) => lessons.some((b) => overlaps(a, b))).map((l) => l.id));
 }
 
-/** Найраніший наявний урок, з яким перетинається хоч один із нових. */
+/** The earliest existing lesson that overlaps any of the new ones. */
 export function firstConflict<T extends Timed>(candidates: Timed[], existing: T[]) {
   const sorted = [...candidates].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
   for (const candidate of sorted) {

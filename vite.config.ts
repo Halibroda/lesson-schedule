@@ -3,6 +3,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
-  // Тести правил потребують емулятора й запускаються окремо (npm run test:rules).
+  // Rules tests need an emulator and run separately (npm run test:rules).
   test: { include: ['src/**/*.test.ts'] },
 });

@@ -15,8 +15,8 @@ const series: Series = {
   generatedUntil: '',
 };
 
-describe('генерація серії', () => {
-  it('тримає 15:00 за Києвом після переходу на зимовий час', () => {
+describe('series generation', () => {
+  it('keeps 15:00 Kyiv time after the switch to winter time', () => {
     const result = generateLessons(series, '2026-10-26');
     expect(result.map((l) => [l.id, l.startAt.toISOString()])).toEqual([
       ['s_2026-10-19', '2026-10-19T12:00:00.000Z'],
@@ -24,7 +24,7 @@ describe('генерація серії', () => {
     ]);
   });
 
-  it('не дублює наявні та вже згенеровані й зважає на endDate', () => {
+  it('does not duplicate existing or generated ones and respects endDate', () => {
     const result = generateLessons(
       { ...series, generatedUntil: '2026-10-19', endDate: '2026-11-09' },
       '2026-12-31',
@@ -34,7 +34,7 @@ describe('генерація серії', () => {
   });
 });
 
-describe('захист і зміна ціни', () => {
+describe('locking and price change', () => {
   const lessons = [
     lesson('2026-12-01'),
     lesson('2026-12-08'),
@@ -42,11 +42,11 @@ describe('захист і зміна ціни', () => {
   ];
   const ledger = ledgerFor(lessons, [payment('2026-12-01', 20000)]);
 
-  it('замкнений лише проведений і оплачений урок', () => {
+  it('locks only a completed and paid lesson', () => {
     expect(lessons.map((l) => isLocked(l, [ledger]))).toEqual([true, false, false]);
   });
 
-  it('діє з обраної дати й тільки для цього учня', () => {
+  it('applies from the chosen date and only to this student', () => {
     const changed = applyPriceChange(lessons, 'a', '2026-12-09', 25000, ledger);
     expect(changed.map((l) => l.id)).toEqual(['2026-12-15']);
     expect(changed[0]!.participants).toMatchObject({
@@ -55,7 +55,7 @@ describe('захист і зміна ціни', () => {
     });
   });
 
-  it('не чіпає оплачені навіть із ранньою датою', () => {
+  it('leaves paid ones alone even with an early date', () => {
     const changed = applyPriceChange(lessons, 'a', '2026-01-01', 25000, ledger);
     expect(changed.map((l) => l.id)).toEqual(['2026-12-08', '2026-12-15']);
   });

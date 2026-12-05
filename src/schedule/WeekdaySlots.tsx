@@ -1,12 +1,12 @@
 import { ActionIcon, Box, Button, Group, NumberInput, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import type { Slot } from './lessonForm';
 
-export const weekdayNames = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П’ятниця', 'Субота', 'Неділя'];
-const short = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+export const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const short = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 interface Props {
   slots: Record<string, Slot>;
-  /** Час і тривалість для щойно доданого дня. */
+  /** Time and duration for a newly added day. */
   defaults: Slot;
   warnings: Map<string, string>;
   onChange: (slots: Record<string, Slot>) => void;
@@ -21,7 +21,7 @@ export function WeekdaySlots({ slots, defaults, warnings, onChange }: Props) {
   return (
     <Stack gap="xs">
       <Text size="sm" fw={500}>
-        Дні тижня
+        Weekdays
       </Text>
       <SimpleGrid cols={7} spacing={4}>
         {short.map((label, index) => {
@@ -57,7 +57,7 @@ export function WeekdaySlots({ slots, defaults, warnings, onChange }: Props) {
               <TextInput
                 type="time"
                 w={100}
-                aria-label={`Час, ${name}`}
+                aria-label={`Time, ${name}`}
                 value={slot.time}
                 onChange={(e) => update(day, { time: e.currentTarget.value })}
               />
@@ -66,12 +66,12 @@ export function WeekdaySlots({ slots, defaults, warnings, onChange }: Props) {
                 min={1}
                 allowDecimal={false}
                 hideControls
-                aria-label={`Тривалість у хвилинах, ${name}`}
-                suffix=" хв"
+                aria-label={`Duration in minutes, ${name}`}
+                suffix=" min"
                 value={slot.duration}
                 onChange={(duration) => update(day, { duration })}
               />
-              <ActionIcon variant="default" size="lg" aria-label={`Прибрати: ${name}`} onClick={() => remove(day)}>
+              <ActionIcon variant="default" size="lg" aria-label={`Remove ${name}`} onClick={() => remove(day)}>
                 ✕
               </ActionIcon>
             </Group>

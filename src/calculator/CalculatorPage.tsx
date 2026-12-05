@@ -22,38 +22,38 @@ export function CalculatorPage() {
 
   return (
     <Stack maw={640}>
-      <Title order={2}>Калькулятор</Title>
+      <Title order={2}>Calculator</Title>
       <Group grow>
         <TextInput
           type="date"
-          label="З"
+          label="From"
           value={period.from}
           onChange={(e) => setPeriod({ ...period, from: e.currentTarget.value })}
         />
         <TextInput
           type="date"
-          label="По"
+          label="To"
           value={period.to}
           onChange={(e) => setPeriod({ ...period, to: e.currentTarget.value })}
         />
       </Group>
       <Group gap="xs">
         <Button variant="default" size="xs" onClick={() => setPeriod(monthPeriod(today))}>
-          Цей місяць
+          This month
         </Button>
         <Button variant="default" size="xs" onClick={() => setPeriod(monthPeriod(today, -1))}>
-          Минулий місяць
+          Last month
         </Button>
         <Button variant="default" size="xs" onClick={() => setPeriod(monthPeriod(today, 1))}>
-          Наступний місяць
+          Next month
         </Button>
       </Group>
 
-      {failed && <Alert color="red">Не вдалося завантажити дані.</Alert>}
-      {!valid && <Alert color="orange">Вкажіть коректний період.</Alert>}
+      {failed && <Alert color="red">Could not load data.</Alert>}
+      {!valid && <Alert color="orange">Enter a valid period.</Alert>}
       {period.to > horizonDate(today) && (
         <Alert color="orange">
-          Уроки серій створені приблизно на 3 місяці наперед, тому подальші в суму не входять.
+          Series lessons are created about 3 months ahead, so later ones are not included.
         </Alert>
       )}
 
@@ -68,7 +68,7 @@ export function CalculatorPage() {
             />
           )
         ) : (
-          <Loader aria-label="Завантаження" />
+          <Loader aria-label="Loading" />
         ))}
 
       <Backup />
@@ -84,7 +84,7 @@ interface ResultsProps {
 }
 
 function Results({ students, lessons, payments, period }: ResultsProps) {
-  const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+  const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const earnings = earnedInPeriod(lessons, payments, period);
   const due = sorted
     .map((student) => {
@@ -99,10 +99,10 @@ function Results({ students, lessons, payments, period }: ResultsProps) {
 
   return (
     <>
-      <Title order={3}>Зароблено</Title>
+      <Title order={3}>Earned</Title>
       <SimpleGrid cols={2} spacing="xs">
-        <Total label="Проведені уроки" value={earnings.earned} />
-        <Total label="Отримано платежів" value={earnings.received} />
+        <Total label="Completed lessons" value={earnings.earned} />
+        <Total label="Payments received" value={earnings.received} />
       </SimpleGrid>
       {earned.map((student) => (
         <Group key={student.id} justify="space-between">
@@ -111,9 +111,9 @@ function Results({ students, lessons, payments, period }: ResultsProps) {
         </Group>
       ))}
 
-      <Title order={3}>До сплати</Title>
-      <Total label="Разом" value={due.reduce((sum, row) => sum + row.due.total, 0)} />
-      {due.length === 0 && <Text c="dimmed">За цей період платити нікому не потрібно.</Text>}
+      <Title order={3}>To be paid</Title>
+      <Total label="Total" value={due.reduce((sum, row) => sum + row.due.total, 0)} />
+      {due.length === 0 && <Text c="dimmed">Nobody needs to pay for this period.</Text>}
       {due.map((row) => (
         <DueCard key={row.student.id} student={row.student} due={row.due} />
       ))}
@@ -123,10 +123,10 @@ function Results({ students, lessons, payments, period }: ResultsProps) {
 
 function DueCard({ student, due }: { student: Student; due: Due }) {
   const rows: [string, number][] = [
-    ['Борг до періоду', due.debtBefore],
-    ['Неоплачені проведені', due.unpaidInPeriod],
-    ['Заплановані', due.plannedInPeriod],
-    ['Вільні кошти', -due.freeCredit],
+    ['Debt before period', due.debtBefore],
+    ['Unpaid completed', due.unpaidInPeriod],
+    ['Planned', due.plannedInPeriod],
+    ['Free credit', -due.freeCredit],
   ];
   return (
     <Paper withBorder p="sm">
@@ -181,14 +181,14 @@ function Backup() {
 
   return (
     <Stack gap="xs" mt="lg">
-      <Title order={3}>Резервна копія</Title>
+      <Title order={3}>Backup</Title>
       <Text size="sm" c="dimmed">
-        Усі учні, уроки та платежі одним файлом. Зберігайте його в надійному місці.
+        All students, lessons and payments in one file. Keep it somewhere safe.
       </Text>
       <Button variant="default" onClick={download} loading={busy} w="fit-content">
-        Експорт у JSON
+        Export to JSON
       </Button>
-      {failed && <Alert color="red">Не вдалося зробити копію. Перевірте з’єднання.</Alert>}
+      {failed && <Alert color="red">Could not create a backup. Check your connection.</Alert>}
     </Stack>
   );
 }

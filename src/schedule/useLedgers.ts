@@ -4,7 +4,7 @@ import { chargesForStudent } from '../domain/charges';
 import { buildLedger, type Ledger } from '../domain/ledger';
 import type { Lesson } from '../domain/types';
 
-/** Баланси учасників уроку, щоб показати статус оплати. */
+/** Balances of lesson participants, to show payment status. */
 export function useLedgers(lesson: Lesson | undefined) {
   const [ledgers, setLedgers] = useState(new Map<string, Ledger>());
   const [version, setVersion] = useState(0);

@@ -35,7 +35,7 @@ import { useQueryData } from './useQueryData';
 const lessonsCollection = collection(db, 'lessons');
 const seriesCollection = collection(db, 'series');
 
-// ID зберігається як назва документа; порожні необов'язкові поля Firestore не приймає.
+// The ID is the document name; Firestore rejects empty optional fields.
 function lessonData({ seriesId, originalDate, startAt, ...lesson }: Lesson) {
   const rest: Partial<Lesson> = { ...lesson };
   delete rest.id;
@@ -74,7 +74,7 @@ export async function deleteLesson(id: string): Promise<void> {
 
 type Operation = { ref: DocumentReference; data: DocumentData | null; merge?: boolean };
 
-// Один batch вміщує до 500 операцій.
+// One batch holds up to 500 operations.
 async function commit(operations: Operation[]) {
   for (let start = 0; start < operations.length; start += 450) {
     const batch = writeBatch(db);
@@ -92,7 +92,7 @@ const saveOperation = (l: Lesson): Operation => ({
 });
 
 async function write(series: Series, lessons: Lesson[], deleteIds: string[] = []) {
-  // Серія оновлюється останньою, щоб після збою генерація повторилась.
+  // The series is updated last, so generation repeats after a failure.
   await commit([
     ...lessons.map(saveOperation),
     ...deleteIds.map((id) => ({ ref: doc(lessonsCollection, id), data: null })),
@@ -100,7 +100,7 @@ async function write(series: Series, lessons: Lesson[], deleteIds: string[] = []
   ]);
 }
 
-/** Урок і платежі за нього зберігаються разом: або все, або нічого. */
+/** A lesson and its payments are saved together: all or nothing. */
 export async function saveLessonWithPayments(lesson: Lesson, payments: PaymentInput[]) {
   await commit([
     saveOperation(lesson),
@@ -111,7 +111,7 @@ export async function saveLessonWithPayments(lesson: Lesson, payments: PaymentIn
   ]);
 }
 
-/** Дані учнів, потрібні, щоб порахувати наслідки зміни. */
+/** Student data needed to work out the impact of a change. */
 export async function loadStudentData(studentIds: string[]): Promise<StudentData[]> {
   return Promise.all(
     studentIds.map(async (studentId) => {
@@ -129,14 +129,14 @@ export async function loadStudentData(studentIds: string[]): Promise<StudentData
 }
 
 /**
- * Готує нову ціну учня з дати: уроки, які зміняться, і функцію збереження.
- * Проведені й оплачені уроки не змінюються.
+ * Prepares a new student price from a date: affected lessons and a save function.
+ * Completed and paid lessons are not changed.
  */
 export async function planPriceChange(studentId: string, fromDate: string, priceMinor: number) {
   const found = await getDocs(
     query(seriesCollection, where('studentIds', 'array-contains', studentId)),
   );
-  // Спершу догенеровуємо серії до обраної дати, щоб стара ціна не потрапила за неї.
+  // First extend series up to the chosen date, so the old price does not leak past it.
   const allSeries = await Promise.all(
     found.docs.map(async (item) => (await loadSeries(item.id, fromDate)).series),
   );
@@ -169,7 +169,7 @@ export async function planPriceChange(studentId: string, fromDate: string, price
   };
 }
 
-/** Створює кілька серій одним записом, щоб не лишилося половини після збою. */
+/** Creates several series in one write, so a failure leaves nothing half done. */
 export async function createSeries(inputs: Omit<Series, 'id' | 'generatedUntil'>[]) {
   const until = horizonDate(kyivDate(new Date()));
   const operations = inputs.flatMap((input) => {
@@ -183,7 +183,7 @@ export async function createSeries(inputs: Omit<Series, 'id' | 'generatedUntil'>
   await commit(operations);
 }
 
-/** Догенеровує уроки всіх серій на 3 місяці наперед. */
+/** Extends all series about 3 months ahead. */
 export async function extendAllSeries(): Promise<void> {
   const until = horizonDate(kyivDate(new Date()));
   const snapshot = await getDocs(seriesCollection);
@@ -193,10 +193,10 @@ export async function extendAllSeries(): Promise<void> {
   }
 }
 
-/** Серія та всі її уроки, з догенерованими принаймні по тиждень fromDate. */
+/** A series and all its lessons, extended at least to the week of fromDate. */
 async function loadSeries(seriesId: string, fromDate: string) {
   const snapshot = await getDoc(doc(seriesCollection, seriesId));
-  if (!snapshot.exists()) throw new Error('Серію не знайдено');
+  if (!snapshot.exists()) throw new Error('Series not found');
   let series = { ...(snapshot.data() as Series), id: seriesId };
   const found = await getDocs(query(lessonsCollection, where('seriesId', '==', seriesId)));
   const lessons = found.docs.map(toLesson);

@@ -34,12 +34,12 @@ export function StudentPage() {
   );
 
   if (students.failed || lessons.failed || payments.failed) {
-    return <Alert color="red">Не вдалося завантажити дані учня.</Alert>;
+    return <Alert color="red">Could not load student data.</Alert>;
   }
-  if (!students.data) return <Loader aria-label="Завантаження" />;
+  if (!students.data) return <Loader aria-label="Loading" />;
 
   const student = students.data.find((item) => item.id === id);
-  if (!student) return <Text>Учня не знайдено.</Text>;
+  if (!student) return <Text>Student not found.</Text>;
 
   const money = (amount: number) => formatMoney(amount, student.currency);
   const lessonDate = new Map(
@@ -57,67 +57,67 @@ export function StudentPage() {
   }
 
   const toggleArchive = () =>
-    run(() => updateStudent(id, { archived: !student.archived }), 'Не вдалося змінити архів.');
+    run(() => updateStudent(id, { archived: !student.archived }), 'Could not update the archive.');
 
   function askDeletePayment(paymentId: string, label: string) {
     setConfirmation({
-      title: 'Видалити платіж?',
+      title: 'Delete payment?',
       message: label,
       impacts: changeImpacts(
         [{ studentId: id, lessons: lessons.data!, payments: payments.data! }],
         { deletePaymentId: paymentId },
       ),
-      action: () => void run(() => deletePayment(paymentId), 'Не вдалося видалити платіж.'),
+      action: () => void run(() => deletePayment(paymentId), 'Could not delete the payment.'),
     });
   }
 
   return (
     <Stack maw={640}>
       <Anchor component={Link} to="/students" size="sm">
-        ← Усі учні
+        ← All students
       </Anchor>
       <Group justify="space-between">
         <Group>
           <Title order={2}>{student.name}</Title>
-          {student.archived && <Badge color="gray">В архіві</Badge>}
+          {student.archived && <Badge color="gray">Archived</Badge>}
         </Group>
         <Group>
           <Button variant="default" onClick={() => setEditing(true)}>
-            Редагувати
+            Edit
           </Button>
           <Button variant="subtle" onClick={toggleArchive}>
-            {student.archived ? 'Повернути з архіву' : 'В архів'}
+            {student.archived ? 'Restore from archive' : 'Archive'}
           </Button>
         </Group>
       </Group>
       {failure && <Alert color="red">{failure}</Alert>}
       <Group>
-        <Button onClick={() => setDialog('payment')}>Внести платіж</Button>
+        <Button onClick={() => setDialog('payment')}>Add payment</Button>
         <Button variant="default" onClick={() => setDialog('price')}>
-          Нова ціна з дати
+          New price from date
         </Button>
       </Group>
 
       <div>
         {student.contact && <Text>{student.contact}</Text>}
         <Text size="sm" c="dimmed">
-          {money(priceFor(student.pricing))} за урок, {student.defaultDurationMin} хв
+          {money(priceFor(student.pricing))} per lesson, {student.defaultDurationMin} min
         </Text>
         {student.note && <Text style={{ whiteSpace: 'pre-wrap' }}>{student.note}</Text>}
       </div>
 
       {!ledger ? (
-        <Loader aria-label="Завантаження" />
+        <Loader aria-label="Loading" />
       ) : (
         <>
           <SimpleGrid cols={3} spacing="xs">
-            <Stat label="Баланс" value={money(ledger.balance)} color={ledger.balance < 0 ? 'red' : undefined} />
-            <Stat label="Вільні кошти" value={money(ledger.freeCredit)} />
-            <Stat label="Борг за уроки" value={money(ledger.debt)} color={ledger.debt > 0 ? 'red' : undefined} />
+            <Stat label="Balance" value={money(ledger.balance)} color={ledger.balance < 0 ? 'red' : undefined} />
+            <Stat label="Free credit" value={money(ledger.freeCredit)} />
+            <Stat label="Lesson debt" value={money(ledger.debt)} color={ledger.debt > 0 ? 'red' : undefined} />
           </SimpleGrid>
 
-          <Title order={3}>Нарахування за уроки</Title>
-          {ledger.charges.length === 0 && <Text c="dimmed">Ще немає нарахувань.</Text>}
+          <Title order={3}>Lesson charges</Title>
+          {ledger.charges.length === 0 && <Text c="dimmed">No charges yet.</Text>}
           {[...ledger.charges].reverse().map((charge) => (
             <Paper key={charge.lessonId} withBorder p="sm">
               <Group justify="space-between">
@@ -125,15 +125,15 @@ export function StudentPage() {
                 <Group gap="xs">
                   <Text>{money(charge.amountMinor)}</Text>
                   <Badge color={charge.paid ? 'green' : 'red'} variant="light">
-                    {charge.paid ? 'Оплачено' : 'Не оплачено'}
+                    {charge.paid ? 'Paid' : 'Unpaid'}
                   </Badge>
                 </Group>
               </Group>
             </Paper>
           ))}
 
-          <Title order={3}>Платежі</Title>
-          {ledger.payments.length === 0 && <Text c="dimmed">Платежів ще немає.</Text>}
+          <Title order={3}>Payments</Title>
+          {ledger.payments.length === 0 && <Text c="dimmed">No payments yet.</Text>}
           {[...ledger.payments].reverse().map((payment) => (
             <Paper key={payment.id} withBorder p="sm">
               <Group justify="space-between">
@@ -142,8 +142,8 @@ export function StudentPage() {
               </Group>
               <Text size="sm" c="dimmed">
                 {payment.covers.length === 0
-                  ? 'Ще на балансі'
-                  : `Уроки: ${payment.covers
+                  ? 'Still on balance'
+                  : `Lessons: ${payment.covers
                       .map((c) => `${lessonDate.get(c.lessonId)} (${money(c.amountMinor)})`)
                       .join(', ')}`}
               </Text>
@@ -160,7 +160,7 @@ export function StudentPage() {
                   )
                 }
               >
-                Видалити
+                Delete
               </Button>
             </Paper>
           ))}

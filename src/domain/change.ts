@@ -3,7 +3,7 @@ import { previewLedgerChange, type LedgerImpact } from './impact';
 import { buildLedger } from './ledger';
 import type { Lesson, Payment } from './types';
 
-/** Зміна, яку ще не збережено. */
+/** A change that has not been saved yet. */
 export interface Change {
   saveLessons?: Lesson[];
   deleteLessonId?: string;
@@ -22,7 +22,7 @@ export interface StudentImpact {
   impact: LedgerImpact;
 }
 
-/** Наслідки зміни для кожного учня, у якого змінюються баланс або розподіл оплат. */
+/** Impact for every student whose balance or payment allocation changes. */
 export function changeImpacts(students: StudentData[], change: Change): StudentImpact[] {
   return students.flatMap(({ studentId, lessons, payments }) => {
     const next = new Map(lessons.map((l) => [l.id, l]));

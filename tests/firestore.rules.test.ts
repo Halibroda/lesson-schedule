@@ -21,7 +21,7 @@ const TEACHER = 'teacher@example.com';
 const STRANGER = 'stranger@example.com';
 
 const student = {
-  name: 'Тестовий учень',
+  name: 'Test student',
   contact: '',
   note: '',
   currency: 'UAH',
@@ -87,8 +87,8 @@ afterAll(async () => {
   await env?.cleanup();
 });
 
-describe.each(Object.entries(valid))('колекція %s', (name, data) => {
-  it('дозволена користувачу зі списку', async () => {
+describe.each(Object.entries(valid))('collection %s', (name, data) => {
+  it('is allowed for a listed user', async () => {
     const ref = doc(as(TEACHER), name, 'x');
     await assertSucceeds(setDoc(ref, data));
     await assertSucceeds(getDoc(ref));
@@ -96,7 +96,7 @@ describe.each(Object.entries(valid))('колекція %s', (name, data) => {
     await assertSucceeds(deleteDoc(ref));
   });
 
-  it('закрита для інших', async () => {
+  it('is closed to others', async () => {
     const anonymous = env.unauthenticatedContext().firestore() as unknown as Firestore;
     for (const db of [anonymous, as(STRANGER), as(TEACHER, false)]) {
       await assertFails(getDoc(doc(db, name, 'x')));
@@ -106,12 +106,12 @@ describe.each(Object.entries(valid))('колекція %s', (name, data) => {
     }
   });
 
-  it('не приймає зайвих полів', async () => {
+  it('rejects extra fields', async () => {
     await assertFails(setDoc(doc(as(TEACHER), name, 'x'), { ...data, extra: 1 }));
   });
 });
 
-describe('перевірка значень', () => {
+describe('value checks', () => {
   it.each([
     ['students', { ...student, name: '' }],
     ['students', { ...student, pricing: { type: 'perLesson', amountMinor: 1.5 } }],
@@ -119,25 +119,25 @@ describe('перевірка значень', () => {
     ['lessons', { ...lesson, status: 'paid' }],
     ['payments', { ...payment, amountMinor: -100 }],
     ['payments', { ...payment, currency: 'USD' }],
-  ])('відхиляє некоректний запис у %s', async (name, data) => {
+  ])('rejects an invalid record in %s', async (name, data) => {
     await assertFails(setDoc(doc(as(TEACHER), name, 'x'), data));
   });
 });
 
 describe('allowedUsers', () => {
-  it('дозволяє прочитати лише свій запис', async () => {
+  it('allows reading only your own entry', async () => {
     await assertSucceeds(getDoc(doc(as(TEACHER), 'allowedUsers', TEACHER)));
     await assertSucceeds(getDoc(doc(as(STRANGER), 'allowedUsers', STRANGER)));
     await assertFails(getDoc(doc(as(STRANGER), 'allowedUsers', TEACHER)));
     await assertFails(getDocs(collection(as(TEACHER), 'allowedUsers')));
   });
 
-  it('не дозволяє змінювати список із застосунку', async () => {
+  it('does not allow changing the list from the app', async () => {
     await assertFails(setDoc(doc(as(STRANGER), 'allowedUsers', STRANGER), {}));
     await assertFails(deleteDoc(doc(as(TEACHER), 'allowedUsers', TEACHER)));
   });
 
-  it('інші колекції закриті навіть для користувача зі списку', async () => {
+  it('keeps other collections closed even to a listed user', async () => {
     await assertFails(setDoc(doc(as(TEACHER), 'other', 'x'), {}));
   });
 });

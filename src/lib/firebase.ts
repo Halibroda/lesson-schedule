@@ -15,7 +15,7 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 
 if (env.VITE_USE_EMULATORS === 'true') {
-  // Хост береться зі сторінки, щоб емулятор працював і з телефону в тій самій мережі.
+  // The host is taken from the page, so the emulator also works from a phone on the same network.
   const host = window.location.hostname;
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, host, 8080);

@@ -5,10 +5,10 @@ import { assertSameCurrency, sum } from './money';
 import type { Lesson, Payment } from './types';
 
 export interface Earnings {
-  /** Вартість проведених уроків і платних скасувань за період. */
+  /** Value of completed lessons and charged cancellations in the period. */
   earned: number;
   earnedByStudent: Record<string, number>;
-  /** Фактично отримані за період платежі. */
+  /** Payments actually received in the period. */
   received: number;
 }
 
@@ -26,17 +26,17 @@ export function earnedInPeriod(lessons: Lesson[], payments: Payment[], period: P
 }
 
 export interface Due {
-  /** Неоплачені уроки до початку періоду. */
+  /** Unpaid lessons before the period starts. */
   debtBefore: number;
-  /** Неоплачені проведені уроки в періоді. */
+  /** Unpaid completed lessons in the period. */
   unpaidInPeriod: number;
-  /** Ще не проведені уроки в періоді. */
+  /** Lessons in the period not yet held. */
   plannedInPeriod: number;
   freeCredit: number;
   total: number;
 }
 
-/** Скільки учню заплатити за період. ledger має бути побудований для цього ж учня. */
+/** How much a student owes for a period. ledger must be built for the same student. */
 export function dueForPeriod(
   ledger: Ledger,
   lessons: Lesson[],

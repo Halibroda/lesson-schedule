@@ -4,7 +4,7 @@ import { priceFor } from './pricing';
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
-describe('гроші', () => {
+describe('money', () => {
   it.each([
     ['500', 50000],
     ['500,5', 50050],
@@ -13,16 +13,16 @@ describe('гроші', () => {
     ['-5', null],
     ['1,234', null],
     ['abc', null],
-  ])('розбирає "%s"', (input, expected) => {
+  ])('parses "%s"', (input, expected) => {
     expect(parseMoney(input)).toBe(expected);
   });
 
-  it('форматує гривні', () => {
-    expect(plain(formatMoney(120000))).toBe('1 200 ₴');
-    expect(plain(formatMoney(50050))).toBe('500,50 ₴');
+  it('formats hryvnias', () => {
+    expect(plain(formatMoney(120000))).toBe('UAH 1,200');
+    expect(plain(formatMoney(50050))).toBe('UAH 500.50');
   });
 
-  it('бере ставку за урок', () => {
+  it('takes the per-lesson rate', () => {
     expect(priceFor({ type: 'perLesson', amountMinor: 40000 })).toBe(40000);
   });
 });

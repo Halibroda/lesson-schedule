@@ -1,8 +1,8 @@
-// Вигадані дані для ЛОКАЛЬНОГО емулятора. Повторний запуск перезаписує ті самі записи.
+// Made-up data for the LOCAL emulator. Running again overwrites the same records.
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 
-// Адреса емулятора задана явно, тому до справжньої бази скрипт не дістанеться.
+// The emulator address is explicit, so the script cannot reach a real database.
 const env = await initializeTestEnvironment({
   projectId: 'demo-lesson-schedule',
   firestore: { host: '127.0.0.1', port: 8080 },
@@ -41,8 +41,8 @@ const payment = (studentId, paidOn, amountMinor) => ({
 });
 
 const data = {
-  'students/demo-olena': student('Олена Тестова', '@olena_demo', 40000),
-  'students/demo-taras': student('Тарас Вигаданий', '+380000000000', 35000),
+  'students/demo-olena': student('Olena Test', '@olena_demo', 40000),
+  'students/demo-taras': student('Taras Demo', '+380000000000', 35000),
   'lessons/demo-1': lesson('2026-11-23', { 'demo-olena': 40000 }),
   'lessons/demo-2': lesson('2026-11-30', { 'demo-olena': 40000, 'demo-taras': 35000 }),
   'lessons/demo-3': lesson('2026-12-02', { 'demo-olena': 40000 }),
@@ -56,4 +56,4 @@ await env.withSecurityRulesDisabled(async (context) => {
   for (const [path, value] of Object.entries(data)) await setDoc(doc(db, path), value);
 });
 await env.cleanup();
-console.log('Тестові дані додано.');
+console.log('Test data added.');

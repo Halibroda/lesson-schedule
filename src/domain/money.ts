@@ -1,16 +1,16 @@
 import type { Currency } from './types';
 
-// Суми завжди зберігаються цілими числами в копійках.
+// Amounts are always stored as integers in kopiykas.
 
 export function formatMoney(amountMinor: number, currency: Currency = 'UAH'): string {
-  return new Intl.NumberFormat('uk-UA', {
+  return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency,
     minimumFractionDigits: amountMinor % 100 === 0 ? 0 : 2,
   }).format(amountMinor / 100);
 }
 
-/** "500", "500,50" або "1 200.5" у копійки; null, якщо це не сума. */
+/** "500", "500,50" or "1 200.5" to kopiykas; null if it is not an amount. */
 export function parseMoney(input: string): number | null {
   const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.replace(/\s/g, ''));
   if (!match) return null;
@@ -20,7 +20,7 @@ export function parseMoney(input: string): number | null {
 
 export function assertSameCurrency(items: { currency: Currency }[]): void {
   if (new Set(items.map((item) => item.currency)).size > 1) {
-    throw new Error('Не можна рахувати разом суми в різних валютах');
+    throw new Error('Cannot add amounts in different currencies');
   }
 }
 

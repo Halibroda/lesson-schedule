@@ -5,12 +5,12 @@ import type { Lesson, Series } from './types';
 
 const day = (date: string) => DateTime.fromISO(date, { zone: ZONE });
 
-/** Неділя тижня, на який припадає дата. Серії створюються цілими тижнями. */
+/** Sunday of the date's week. Series are generated in whole weeks. */
 export function endOfWeek(date: string): string {
   return day(date).endOf('week').toISODate()!;
 }
 
-/** До якої дати мають існувати уроки серій: приблизно на 3 місяці наперед. */
+/** How far ahead series lessons must exist: about 3 months. */
 export function horizonDate(today: string): string {
   return endOfWeek(day(today).plus({ months: 3 }).toISODate()!);
 }
@@ -19,7 +19,7 @@ export function dayBefore(date: string): string {
   return day(date).minus({ days: 1 }).toISODate()!;
 }
 
-/** Нові уроки серії до until та оновлена серія; null, якщо додавати нічого. */
+/** New series lessons up to until and the updated series; null if nothing to add. */
 export function extendSeries(
   series: Series,
   until: string,
@@ -39,8 +39,8 @@ export interface SeriesChange {
 }
 
 /**
- * «Цей і всі наступні»: змінює серію та заплановані уроки з fromDate.
- * Проведені й скасовані не чіпає. Вручну змінені зберігають свій час, але отримують нові ціни.
+ * "This and following": changes the series and planned lessons from fromDate.
+ * Completed and cancelled are untouched. Manually changed keep their time but get new prices.
  */
 export function changeSeries(
   series: Series,
@@ -60,7 +60,7 @@ export function changeSeries(
       );
       const next = { ...lesson, participants, studentIds };
       if (lesson.isException) return next;
-      // Урок лишається в тому самому тижні, ID не змінюється.
+      // The lesson stays in the same week, the ID does not change.
       const date = day(lesson.originalDate!).set({ weekday: change.weekday as 1 }).toISODate()!;
       return {
         ...next,
@@ -71,7 +71,7 @@ export function changeSeries(
   return { series: { ...series, ...change, studentIds }, lessons: updated };
 }
 
-/** Припиняє серію з fromDate: повертає ID запланованих уроків, які треба видалити. */
+/** Stops a series from fromDate: returns IDs of planned lessons to delete. */
 export function stopSeries(
   series: Series,
   lessons: Lesson[],
@@ -83,7 +83,7 @@ export function stopSeries(
   };
 }
 
-// Порівнюємо з початковою датою серії: перенесений урок лишається на своєму місці в ній.
+// Compare with the original series date: a moved lesson keeps its place in the series.
 function isPlannedFrom(lesson: Lesson, seriesId: string, fromDate: string): boolean {
   return (
     lesson.seriesId === seriesId &&

@@ -1,6 +1,6 @@
 import type { Lesson } from './types';
 
-/** Найближчий запланований урок учня, який ще не почався. */
+/** The student's nearest planned lesson that has not started yet. */
 export function nextLesson(lessons: Lesson[], studentId: string, now: Date): Lesson | undefined {
   return lessons
     .filter((l) => l.status === 'planned' && l.studentIds.includes(studentId) && l.startAt >= now)

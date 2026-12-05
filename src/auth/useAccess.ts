@@ -10,7 +10,7 @@ export type Access =
   | { status: 'denied'; user: User }
   | { status: 'error'; user: User };
 
-// Інтерфейс лише відображає доступ. Дані захищають Firestore Security Rules.
+// The UI only reflects access. Data is protected by Firestore Security Rules.
 async function checkAccess(user: User): Promise<Access> {
   if (!user.email) return { status: 'denied', user };
   try {
@@ -40,7 +40,7 @@ export function useAccess() {
       }
       setAccess({ status: 'loading' });
       const result = await checkAccess(user);
-      // Відповідь могла застаріти, поки користувач виходив або змінював акаунт.
+      // The response may be stale if the user signed out or switched accounts meanwhile.
       if (active && current === latest) setAccess(result);
     });
     return () => {

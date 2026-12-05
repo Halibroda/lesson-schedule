@@ -1,8 +1,8 @@
-// Додає пошту до списку доступу в ЛОКАЛЬНОМУ емуляторі.
-// Використання: npm run allow -- teacher@example.com
+// Adds an email to the access list in the LOCAL emulator.
+// Usage: npm run allow -- teacher@example.com
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email?.includes('@')) {
-  console.error('Вкажіть пошту: npm run allow -- teacher@example.com');
+  console.error('Provide an email: npm run allow -- teacher@example.com');
   process.exit(1);
 }
 
@@ -13,13 +13,13 @@ const url =
 try {
   const response = await fetch(url, {
     method: 'PATCH',
-    // "owner" обходить правила; працює лише в емуляторі.
+    // "owner" bypasses the rules; works only in the emulator.
     headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
     body: JSON.stringify({ fields: {} }),
   });
   if (!response.ok) throw new Error(await response.text());
-  console.log(`Доступ надано: ${email}`);
+  console.log(`Access granted: ${email}`);
 } catch (error) {
-  console.error('Не вдалося. Чи запущені емулятори (npm run emulators)?', error.message);
+  console.error('Failed. Are the emulators running (npm run emulators)?', error.message);
   process.exit(1);
 }

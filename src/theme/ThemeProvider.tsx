@@ -26,6 +26,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = name;
+    document
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute('href', name === 'pink' ? '/favicon-pink.svg' : '/favicon.svg');
     try {
       localStorage.setItem(KEY, name);
     } catch {

@@ -336,7 +336,13 @@ export function LessonModal({ target, students, onClose }: Props) {
           </>
         )}
 
-        {editable && (
+        {lesson && step && (
+          <Text c="dimmed">
+            {formatDate(kyivDate(lesson.startAt))}, {values.time}, {lesson.durationMin} min
+          </Text>
+        )}
+
+        {editable && !step && (
           <>
             {accounted && (
               <>

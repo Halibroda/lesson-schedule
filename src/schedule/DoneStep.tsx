@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { loadStudentData } from '../data/lessons';
 import type { PaymentInput } from '../data/payments';
 import type { StudentData } from '../domain/change';
-import { markDone } from '../domain/charges';
+import { chargesForStudent, markDone } from '../domain/charges';
 import { kyivDate } from '../domain/dates';
+import { buildLedger } from '../domain/ledger';
 import { formatMoney, parseMoney } from '../domain/money';
 import { payNow } from '../domain/payNow';
 import type { Lesson } from '../domain/types';
@@ -18,7 +19,7 @@ interface Props {
   onSubmit: (done: Lesson, payments: PaymentInput[]) => void;
 }
 
-/** Completing a lesson: who attended and who paid right away. */
+/** Completing a lesson: attendance (group only) and, separately, payment received now. */
 export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
   const [present, setPresent] = useState(lesson.studentIds);
   /** Amount text for those paying now. No key means not paying. */
@@ -47,7 +48,6 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
   function submit() {
     const payments: PaymentInput[] = [];
     for (const [studentId, text] of Object.entries(paying)) {
-      if (!present.includes(studentId)) continue;
       const amountMinor = parseMoney(text);
       if (!amountMinor) return setError(`Enter the payment amount: ${nameOf(studentId)}.`);
       payments.push({ studentId, amountMinor, paidOn: kyivDate(new Date()), note: '' });
@@ -64,70 +64,99 @@ export function DoneStep({ lesson, nameOf, saving, onBack, onSubmit }: Props) {
     });
   }
 
+  const group = lesson.studentIds.length > 1;
+
   return (
     <Stack gap="xs">
-      <Text fw={600}>Who attended and who paid</Text>
+      <Text fw={600}>{group ? 'Attendance and payment' : 'Payment'}</Text>
       {!data && !error && <Loader size="sm" aria-label="Loading balances" />}
       {lesson.studentIds.map((id) => {
         const here = present.includes(id);
+        const price = lesson.participants[id]!.priceMinor;
         const student = data?.find((d) => d.studentId === id);
-        const info = here && student ? payNow(student, done) : null;
+        const info = student ? payNow(student, done) : null;
+        const credit = student
+          ? buildLedger(chargesForStudent(student.lessons, id), student.payments).freeCredit
+          : 0;
         const text = paying[id];
         const amount = text === undefined ? null : parseMoney(text);
-        const free = lesson.participants[id]!.priceMinor === 0;
         return (
-          <Paper key={id} withBorder p="xs">
+          <Paper key={id} withBorder p="sm">
             <Stack gap="xs">
-              <Checkbox
-                label={`${nameOf(id)}: attended`}
-                checked={here}
-                onChange={(e) => {
-                  const checked = e.currentTarget.checked;
-                  setPresent((list) => (checked ? [...list, id] : list.filter((x) => x !== id)));
-                }}
-              />
-              {info && info.needed === 0 && !free && (
-                <Text size="sm" c="green">
-                  The lesson is already covered by the balance.
+              <Group justify="space-between">
+                <Text fw={500}>{nameOf(id)}</Text>
+                <Text size="sm" c="dimmed">
+                  Lesson price: {formatMoney(price)}
+                </Text>
+              </Group>
+              <Group gap="xl">
+                {group && (
+                  <Checkbox
+                    label="Attended"
+                    aria-label={`${nameOf(id)} attended`}
+                    checked={here}
+                    onChange={(e) => {
+                      const checked = e.currentTarget.checked;
+                      setPresent((list) =>
+                        checked ? [...list, id] : list.filter((x) => x !== id),
+                      );
+                    }}
+                  />
+                )}
+                <Checkbox
+                  label="Paid now"
+                  aria-label={`${nameOf(id)} paid now`}
+                  disabled={!info}
+                  checked={text !== undefined}
+                  onChange={() => togglePaying(id, info?.suggested || price)}
+                />
+              </Group>
+              {!here && (
+                <Text size="sm" c="dimmed">
+                  Absent: this lesson will not be charged.
                 </Text>
               )}
-              {info && info.needed > 0 && (
+              {here && info && price > 0 && text === undefined && (
+                <Text size="sm" c="dimmed">
+                  {info.needed === 0
+                    ? `Paid in advance: ${formatMoney(price)} will be taken from the ${formatMoney(credit)} on balance.`
+                    : credit > 0 && info.olderDebt === 0
+                      ? `${formatMoney(credit)} on balance, ${formatMoney(info.needed)} more is needed.`
+                      : 'Without a payment the lesson will be marked unpaid.'}
+                </Text>
+              )}
+              {text !== undefined && (
                 <>
-                  <Checkbox
-                    label="Paid now"
-                    checked={text !== undefined}
-                    onChange={() => togglePaying(id, info.suggested)}
+                  <TextInput
+                    label="Amount received, UAH"
+                    inputMode="decimal"
+                    value={text}
+                    onChange={(e) => {
+                      const value = e.currentTarget.value;
+                      setPaying((current) => ({ ...current, [id]: value }));
+                    }}
                   />
-                  {text !== undefined && (
-                    <>
-                      <TextInput
-                        label="Amount, UAH"
-                        inputMode="decimal"
-                        value={text}
-                        onChange={(e) => {
-                          const value = e.currentTarget.value;
-                          setPaying((current) => ({ ...current, [id]: value }));
-                        }}
-                      />
-                      {amount !== null && amount < info.needed && (
-                        <Alert color="orange" p="xs">
-                          {info.olderDebt > 0
-                            ? `There is ${formatMoney(info.olderDebt)} of debt for older lessons, money covers it first. `
-                            : ''}
-                          This lesson will stay unpaid.{' '}
-                          <Anchor
-                            component="button"
-                            type="button"
-                            size="sm"
-                            onClick={() =>
-                              setPaying((c) => ({ ...c, [id]: priceText(info.needed) }))
-                            }
-                          >
-                            Pay {formatMoney(info.needed)}
-                          </Anchor>
-                        </Alert>
-                      )}
-                    </>
+                  {here && info?.needed === 0 && price > 0 && (
+                    <Text size="sm" c="dimmed">
+                      This lesson is already paid in advance, so the money stays on the balance for
+                      future lessons.
+                    </Text>
+                  )}
+                  {info && amount !== null && amount < info.needed && (
+                    <Alert color="orange" p="xs">
+                      {info.olderDebt > 0
+                        ? `Older lessons are owed ${formatMoney(info.olderDebt)}, and they are paid first. `
+                        : ''}
+                      This lesson will stay unpaid.{' '}
+                      <Anchor
+                        component="button"
+                        type="button"
+                        size="sm"
+                        onClick={() => setPaying((c) => ({ ...c, [id]: priceText(info.needed) }))}
+                      >
+                        Pay {formatMoney(info.needed)}
+                      </Anchor>
+                    </Alert>
                   )}
                 </>
               )}

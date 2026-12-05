@@ -1,9 +1,12 @@
 import { AppShell, Burger, Button, Group, NavLink, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
+import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { extendAllSeries } from './data/lessons';
 import { auth } from './lib/firebase';
 import { Placeholder } from './pages/Placeholder';
+import { SchedulePage } from './schedule/SchedulePage';
 import { StudentPage } from './students/StudentPage';
 import { StudentsPage } from './students/StudentsPage';
 
@@ -16,6 +19,11 @@ const sections = [
 export function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
+
+  // Під час відкриття застосунку догенеровуємо уроки серій.
+  useEffect(() => {
+    extendAllSeries().catch(console.error);
+  }, []);
 
   return (
     <AppShell
@@ -48,7 +56,7 @@ export function App() {
       </AppShell.Navbar>
       <AppShell.Main>
         <Routes>
-          <Route path="/schedule" element={<Placeholder title="Розклад" />} />
+          <Route path="/schedule" element={<SchedulePage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route path="/students/:id" element={<StudentPage />} />
           <Route path="/calculator" element={<Placeholder title="Калькулятор" />} />

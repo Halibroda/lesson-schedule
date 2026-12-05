@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kyivDate } from './dates';
+import { kyivDate, monthPeriod } from './dates';
 import { dueForPeriod, earnedInPeriod } from './period';
 import { ledgerFor, lesson, payment } from './testing';
 
@@ -45,5 +45,12 @@ describe('до сплати за період', () => {
 describe('київські дати', () => {
   it('визначає день за Києвом, а не за UTC', () => {
     expect(kyivDate(new Date('2026-11-30T22:30:00Z'))).toBe('2026-12-01');
+  });
+});
+
+describe('місяць', () => {
+  it('повертає межі поточного та попереднього', () => {
+    expect(monthPeriod('2026-12-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(monthPeriod('2027-01-15', -1)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
   });
 });

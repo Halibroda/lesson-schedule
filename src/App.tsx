@@ -3,9 +3,9 @@ import { useDisclosure } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
 import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { CalculatorPage } from './calculator/CalculatorPage';
 import { extendAllSeries } from './data/lessons';
 import { auth } from './lib/firebase';
-import { Placeholder } from './pages/Placeholder';
 import { SchedulePage } from './schedule/SchedulePage';
 import { StudentPage } from './students/StudentPage';
 import { StudentsPage } from './students/StudentsPage';
@@ -59,7 +59,7 @@ export function App() {
           <Route path="/schedule" element={<SchedulePage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route path="/students/:id" element={<StudentPage />} />
-          <Route path="/calculator" element={<Placeholder title="Калькулятор" />} />
+          <Route path="/calculator" element={<CalculatorPage />} />
           <Route path="*" element={<Navigate to="/schedule" replace />} />
         </Routes>
       </AppShell.Main>

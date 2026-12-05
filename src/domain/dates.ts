@@ -23,3 +23,9 @@ export interface Period {
 export function inPeriod(date: string, { from, to }: Period): boolean {
   return date >= from && date <= to;
 }
+
+/** Календарний місяць дати; offset -1 — попередній. */
+export function monthPeriod(date: string, offset = 0): Period {
+  const month = DateTime.fromISO(date, { zone: ZONE }).plus({ months: offset });
+  return { from: month.startOf('month').toISODate()!, to: month.endOf('month').toISODate()! };
+}

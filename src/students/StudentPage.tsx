@@ -1,11 +1,11 @@
-import { Alert, Anchor, Badge, Box, Button, Divider, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AnimatedMoney } from '../components/AnimatedMoney';
 import { Section } from '../components/Section';
 import { toast } from '../lib/toast';
 import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
 import { deletePayment } from '../data/payments';
+import { saveLesson } from '../data/lessons';
 import { updateStudent, useStudentLessons, useStudentPayments, useStudents } from '../data/students';
 import { changeImpacts } from '../domain/change';
 import { chargesForStudent } from '../domain/charges';
@@ -13,10 +13,12 @@ import { kyivDate } from '../domain/dates';
 import { buildLedger } from '../domain/ledger';
 import { formatMoney } from '../domain/money';
 import { priceFor } from '../domain/pricing';
-import type { Student } from '../domain/types';
+import { withoutCharge, type LessonRow } from '../domain/studentRows';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
-import { PeriodCost } from './PeriodCost';
+import { LessonsSection } from './LessonsSection';
+import { PaymentsSection } from './PaymentsSection';
+import { ToPayCard } from './ToPayCard';
 import { PriceChangeModal } from './PriceChangeModal';
 import { billingLessons } from '../domain/visible';
 import { StudentForm } from './StudentForm';
@@ -93,6 +95,24 @@ export function StudentPage() {
     });
   }
 
+  function askCancel(row: LessonRow) {
+    const planned = row.status === 'planned';
+    const next = withoutCharge(row.lesson, id);
+    setConfirmation({
+      title: planned ? 'Cancel lesson?' : 'Cancel charge?',
+      message: `${formatDate(row.date)}, ${money(row.amountMinor)}`,
+      impacts: changeImpacts([{ studentId: id, lessons: lessons.data!, payments: payments.data! }], {
+        saveLessons: [next],
+      }),
+      action: () =>
+        void run(
+          () => saveLesson(next),
+          'Could not cancel. Try again.',
+          planned ? 'Lesson cancelled' : 'Charge cancelled',
+        ),
+    });
+  }
+
   return (
     <Stack maw={640} mx="auto">
       <Anchor component={Link} to="/students" size="sm">
@@ -132,68 +152,27 @@ export function StudentPage() {
         <Skeleton h={200} aria-label="Loading" />
       ) : (
         <>
-          <Section title="Balance">
-            <SimpleGrid cols={3} spacing="xs">
-              <Stat label="Balance" amount={ledger.balance} currency={student.currency} color={ledger.balance < 0 ? 'red' : undefined} />
-              <Stat label="Free credit" amount={ledger.freeCredit} currency={student.currency} />
-              <Stat label="Lesson debt" amount={ledger.debt} currency={student.currency} color={ledger.debt > 0 ? 'red' : undefined} />
-            </SimpleGrid>
-          </Section>
+          <ToPayCard
+            ledger={ledger}
+            student={student}
+            dateOf={(lessonId) => lessonDate.get(lessonId)}
+            money={money}
+          />
 
-          <PeriodCost studentId={id} lessons={billingLessons(lessons.data!, student)} ledger={ledger} money={money} />
+          <LessonsSection
+            studentId={id}
+            lessons={billingLessons(lessons.data!, student)}
+            ledger={ledger}
+            money={money}
+            onCancel={askCancel}
+          />
 
-          <Section title="Lesson charges">
-            {ledger.charges.length === 0 && <Text c="dimmed">No charges yet.</Text>}
-            {[...ledger.charges].reverse().map((charge, index) => (
-              <Box key={charge.lessonId}>
-                {index > 0 && <Divider my={8} />}
-                <Group justify="space-between">
-                  <Text>{lessonDate.get(charge.lessonId)}</Text>
-                  <Group gap="xs">
-                    <Text>{money(charge.amountMinor)}</Text>
-                    <Badge color={charge.paid ? 'green' : 'red'} variant="light">
-                      {charge.paid ? 'Paid' : 'Unpaid'}
-                    </Badge>
-                  </Group>
-                </Group>
-              </Box>
-            ))}
-          </Section>
-
-          <Section title="Payments">
-            {ledger.payments.length === 0 && <Text c="dimmed">No payments yet.</Text>}
-            {[...ledger.payments].reverse().map((payment, index) => (
-              <Box key={payment.id}>
-                {index > 0 && <Divider my={8} />}
-                <Group justify="space-between">
-                  <Text>{formatDate(payment.paidOn)}</Text>
-                  <Text fw={500}>{money(payment.amountMinor)}</Text>
-                </Group>
-                <Text size="sm" c="dimmed">
-                  {payment.covers.length === 0
-                    ? 'Still on balance'
-                    : `Lessons: ${payment.covers
-                        .map((c) => `${lessonDate.get(c.lessonId)} (${money(c.amountMinor)})`)
-                        .join(', ')}`}
-                </Text>
-                {payment.note && <Text size="sm">{payment.note}</Text>}
-                <Button
-                  variant="subtle"
-                  color="red"
-                  size="compact-sm"
-                  mt={4}
-                  onClick={() =>
-                    askDeletePayment(
-                      payment.id,
-                      `${formatDate(payment.paidOn)}, ${money(payment.amountMinor)}`,
-                    )
-                  }
-                >
-                  Delete
-                </Button>
-              </Box>
-            ))}
-          </Section>
+          <PaymentsSection
+            ledger={ledger}
+            dateOf={(lessonId) => lessonDate.get(lessonId)}
+            money={money}
+            onDelete={askDeletePayment}
+          />
         </>
       )}
 
@@ -215,25 +194,3 @@ export function StudentPage() {
   );
 }
 
-function Stat({
-  label,
-  amount,
-  currency,
-  color,
-}: {
-  label: string;
-  amount: number;
-  currency: Student['currency'];
-  color?: string;
-}) {
-  return (
-    <Paper bg="var(--app-head-cell-bg)" p="xs">
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Text fw={600} c={color}>
-        <AnimatedMoney amount={amount} currency={currency} />
-      </Text>
-    </Paper>
-  );
-}

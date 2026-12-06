@@ -198,6 +198,7 @@ export function StudentPage() {
       {restoring && (
         <RestoreDialog
           studentName={student.name}
+          students={students.data}
           lessons={restoring}
           onClose={() => setRestoring(null)}
           onRestore={(dropped, moved) => {

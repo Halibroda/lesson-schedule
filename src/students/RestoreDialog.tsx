@@ -1,13 +1,18 @@
 import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
-import { useState } from 'react';
-import { kyivDate } from '../domain/dates';
+import { DateTime } from 'luxon';
+import { useMemo, useState } from 'react';
+import { useLessonsBetween } from '../data/lessons';
+import { overlaps } from '../domain/conflicts';
+import { kyivDate, ZONE } from '../domain/dates';
 import { movedLesson, slotProblem } from '../domain/restore';
-import type { Lesson } from '../domain/types';
+import type { Lesson, Student } from '../domain/types';
+import { calendarLessons } from '../domain/visible';
 import { formatDate } from '../lib/format';
 import { kyivTime } from '../schedule/lessonForm';
 
 interface Props {
   studentName: string;
+  students: Student[];
   lessons: Lesson[];
   onClose: () => void;
   /** dropped: ids to delete; moved: lessons with their new time. */
@@ -15,12 +20,40 @@ interface Props {
 }
 
 /** Passed lessons nobody marked: show when they were, drop them or give them a new time. */
-export function RestoreDialog({ studentName, lessons, onClose, onRestore }: Props) {
+export function RestoreDialog({ studentName, students, lessons, onClose, onRestore }: Props) {
   const [slots, setSlots] = useState(() =>
     Object.fromEntries(lessons.map((l) => [l.id, { date: '', time: kyivTime(l.startAt) }])),
   );
   const [error, setError] = useState<string | null>(null);
   const today = kyivDate(new Date());
+
+  const dates = Object.values(slots).map((slot) => slot.date).filter(Boolean).sort();
+  const firstDate = dates[0] ?? today;
+  const lastDate = dates[dates.length - 1] ?? today;
+  const [from, to] = useMemo(() => {
+    const first = DateTime.fromISO(firstDate, { zone: ZONE }).startOf('day');
+    const last = DateTime.fromISO(lastDate, { zone: ZONE }).endOf('day');
+    // A day more on each side: a lesson may run past midnight.
+    return [first.minus({ days: 1 }).toJSDate(), last.plus({ days: 1 }).toJSDate()];
+  }, [firstDate, lastDate]);
+  const { data: existing } = useLessonsBetween(from, to);
+
+  const candidates = lessons.flatMap((lesson) => {
+    const slot = slots[lesson.id]!;
+    return slot.date && !slotProblem(slot, new Date(0)) ? [movedLesson(lesson, slot)] : [];
+  });
+  const conflicts = new Map<string, string>();
+  for (const candidate of candidates) {
+    const others = [
+      ...calendarLessons(existing ?? [], students),
+      ...candidates.filter((c) => c.id !== candidate.id),
+    ];
+    const other = others.find((lesson) => overlaps(candidate, lesson));
+    if (!other) continue;
+    const end = new Date(other.startAt.getTime() + other.durationMin * 60_000);
+    const names = other.studentIds.map((id) => students.find((s) => s.id === id)?.name ?? '…').join(', ');
+    conflicts.set(candidate.id, `Overlaps with: ${names}, ${kyivTime(other.startAt)} - ${kyivTime(end)}`);
+  }
 
   const change = (id: string, part: 'date' | 'time', value: string) => {
     setError(null);
@@ -73,6 +106,11 @@ export function RestoreDialog({ studentName, lessons, onClose, onRestore }: Prop
                 onChange={(e) => change(lesson.id, 'time', e.currentTarget.value)}
               />
             </Group>
+            {conflicts.has(lesson.id) && (
+              <Text size="xs" c="orange.8" mt={2}>
+                {conflicts.get(lesson.id)}
+              </Text>
+            )}
             {!slots[lesson.id]!.date && (
               <Text size="xs" c="dimmed" mt={2}>
                 Will be removed

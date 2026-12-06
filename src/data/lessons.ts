@@ -229,3 +229,15 @@ export async function stopSeriesFrom(seriesId: string, fromDate: string): Promis
   const result = stopSeries(loaded.series, loaded.lessons, fromDate);
   await write(result.series, [], result.deleteIds);
 }
+
+/**
+ * Brings a student back from the archive in one write: passed lessons nobody marked are
+ * deleted, the ones given a new time are saved.
+ */
+export async function restoreStudent(studentId: string, deleteIds: string[], moved: Lesson[]) {
+  await commit([
+    ...moved.map(saveOperation),
+    ...deleteIds.map((id) => ({ ref: doc(lessonsCollection, id), data: null })),
+    { ref: doc(db, 'students', studentId), data: { archived: false }, merge: true },
+  ]);
+}

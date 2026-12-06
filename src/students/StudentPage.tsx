@@ -5,7 +5,7 @@ import { Section } from '../components/Section';
 import { toast } from '../lib/toast';
 import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
 import { deletePayment } from '../data/payments';
-import { saveLesson } from '../data/lessons';
+import { restoreStudent, saveLesson } from '../data/lessons';
 import { updateStudent, useStudentLessons, useStudentPayments, useStudents } from '../data/students';
 import { changeImpacts } from '../domain/change';
 import { chargesForStudent } from '../domain/charges';
@@ -14,6 +14,7 @@ import { buildLedger } from '../domain/ledger';
 import { formatMoney } from '../domain/money';
 import { priceFor } from '../domain/pricing';
 import { withoutCharge, type LessonRow } from '../domain/studentRows';
+import type { Lesson } from '../domain/types';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
 import { LessonsSection } from './LessonsSection';
@@ -22,6 +23,8 @@ import { ToPayCard } from './ToPayCard';
 import { PriceChangeModal } from './PriceChangeModal';
 import { billingLessons } from '../domain/visible';
 import { StudentForm } from './StudentForm';
+import { RestoreDialog } from './RestoreDialog';
+import { staleLessons } from '../domain/restore';
 
 export function StudentPage() {
   const { id = '' } = useParams();
@@ -32,6 +35,7 @@ export function StudentPage() {
   const [dialog, setDialog] = useState<'payment' | 'price' | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<Lesson[] | null>(null);
 
   const ledger = useMemo(
     () =>
@@ -73,14 +77,22 @@ export function StudentPage() {
     }
   }
 
-  const toggleArchive = () =>
-    run(
+  const toggleArchive = () => {
+    if (student.archived) {
+      const stale = staleLessons(lessons.data ?? [], id, students.data ?? [], new Date());
+      if (stale.length > 0) {
+        setRestoring(stale);
+        return;
+      }
+    }
+    return run(
       () => updateStudent(id, { archived: !student.archived }),
       'Could not update the archive.',
       student.archived
         ? `${student.name} is back from the archive`
         : `${student.name} moved to the archive`,
     );
+  };
 
   function askDeletePayment(paymentId: string, label: string) {
     setConfirmation({
@@ -182,6 +194,21 @@ export function StudentPage() {
       )}
       {dialog === 'price' && (
         <PriceChangeModal student={student} onClose={() => setDialog(null)} />
+      )}
+      {restoring && (
+        <RestoreDialog
+          studentName={student.name}
+          lessons={restoring}
+          onClose={() => setRestoring(null)}
+          onRestore={(dropped, moved) => {
+            setRestoring(null);
+            void run(
+              () => restoreStudent(id, dropped, moved),
+              'Could not restore. Try again.',
+              `${student.name} is back from the archive`,
+            );
+          }}
+        />
       )}
       {confirmation && (
         <ImpactDialog

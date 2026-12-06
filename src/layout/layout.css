@@ -1,0 +1,140 @@
+.app-title {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Top navigation on wide screens. */
+.app-nav {
+  display: flex;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.app-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--app-header-text);
+  text-decoration: none;
+  font-weight: 500;
+  border-bottom: 3px solid transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.app-nav-link:hover {
+  background: var(--app-header-hover);
+}
+
+.app-nav-link[data-active] {
+  border-bottom-color: var(--app-header-text);
+  font-weight: 700;
+}
+
+/* Bottom bar with three icons on phones. */
+.app-tabbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--app-navbar-bg);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.app-tabbar-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mantine-color-dimmed);
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.app-tabbar-link[data-active] {
+  color: var(--app-active-text);
+  background: var(--app-active-bg);
+}
+
+.app-tabbar-link svg {
+  transition: transform 0.2s;
+}
+
+.app-tabbar-link[data-active] svg {
+  transform: scale(1.15);
+}
+
+.app-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #c00000;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  animation: pop-in 0.25s ease-out;
+}
+
+
+/* Sections: a title bar and a body. */
+.section-head {
+  background: var(--app-head-cell-bg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Motion. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes lesson-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mantine-primary-color-filled) 75%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+.page-enter {
+  animation: page-in 0.25s ease-out;
+}
+
+.student-tile {
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.student-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+/* Colours fade when the theme is switched. */
+.theme-fading,
+.theme-fading * {
+  transition:
+    background-color 0.4s,
+    color 0.4s,
+    border-color 0.4s,
+    fill 0.4s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -4,6 +4,7 @@ import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
 import { planPriceChange } from '../data/lessons';
 import { kyivDate } from '../domain/dates';
 import { parseMoney } from '../domain/money';
+import { toast } from '../lib/toast';
 import type { Student } from '../domain/types';
 import { formatDate } from '../lib/format';
 
@@ -39,6 +40,7 @@ export function PriceChangeModal({ student, onClose }: { student: Student; onClo
         action: () =>
           void run(async () => {
             await plan.save();
+            toast('New price saved');
             onClose();
           }),
       });

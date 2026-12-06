@@ -1,9 +1,12 @@
-import { AppShell, Box, Burger, Button, Group, Loader, NavLink, Title } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { AppShell, Box, Button, Group, Loader } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { extendAllSeries } from './data/lessons';
+import { CalculatorIcon, CalendarIcon, StudentsIcon } from './layout/icons';
+import './layout/layout.css';
+import { useSummary } from './layout/useNav';
 import { auth } from './lib/firebase';
 import { ThemeSwitch } from './theme/ThemeSwitch';
 
@@ -21,15 +24,43 @@ const CalculatorPage = lazy(() =>
   import('./calculator/CalculatorPage').then((m) => ({ default: m.CalculatorPage })),
 );
 
-const sections = [
-  { path: '/schedule', label: 'Schedule' },
-  { path: '/students', label: 'Students' },
-  { path: '/calculator', label: 'Calculator' },
+const sections: { path: string; label: string; icon: ReactNode }[] = [
+  { path: '/schedule', label: 'Schedule', icon: <CalendarIcon /> },
+  { path: '/students', label: 'Students', icon: <StudentsIcon /> },
+  { path: '/calculator', label: 'Calculator', icon: <CalculatorIcon /> },
 ];
 
 export function App() {
-  const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
+  const phone = useMediaQuery('(max-width: 61.99em)', false, { getInitialValueInEffect: false });
+  const summary = useSummary();
+  // Red counters: lessons waiting to be marked and students who owe.
+  const counts: Record<string, number> = {
+    '/schedule': summary?.unmarked ?? 0,
+    '/students': summary?.debtors ?? 0,
+  };
+  const hints: Record<string, string> = {
+    '/schedule': 'lessons to mark',
+    '/students': 'students owe',
+  };
+  const link = (section: (typeof sections)[number], className: string, content: ReactNode) => (
+    <Link
+      key={section.path}
+      to={section.path}
+      className={className}
+      data-active={pathname.startsWith(section.path) || undefined}
+      aria-label={section.label}
+      aria-current={pathname.startsWith(section.path) ? 'page' : undefined}
+    >
+      {content}
+    </Link>
+  );
+  const counter = (path: string) =>
+    counts[path] ? (
+      <span className="app-count" title={`${counts[path]} ${hints[path]}`}>
+        {counts[path]}
+      </span>
+    ) : null;
 
   // When the app opens, generate upcoming lessons for series.
   useEffect(() => {
@@ -37,52 +68,73 @@ export function App() {
   }, []);
 
   return (
-    <AppShell
-      header={{ height: 56 }}
-      navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !opened } }}
-      padding="md"
-    >
+    <AppShell header={{ height: 56 }} footer={phone ? { height: 60 } : undefined} padding="md">
       <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group wrap="nowrap">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
-            <Title order={3} fz={{ base: 15, sm: 22 }} lh={1.2}>Lesson Schedule for best English tutor</Title>
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="md">
+          <Group h="100%" wrap="nowrap" gap="xl" style={{ minWidth: 0 }}>
+            <span className="app-title" style={{ fontSize: phone ? 15 : 20, whiteSpace: phone ? 'normal' : 'nowrap', lineHeight: 1.2 }}>
+              Lesson Schedule for best English tutor
+            </span>
+            {!phone && (
+              <nav className="app-nav" aria-label="Sections">
+                {sections.map((section) =>
+                  link(
+                    section,
+                    'app-nav-link',
+                    <>
+                      {section.label}
+                      {counter(section.path)}
+                    </>,
+                  ),
+                )}
+              </nav>
+            )}
           </Group>
-          <Group wrap="nowrap">
-            <Box visibleFrom="sm" w={150}>
-              <ThemeSwitch />
-            </Box>
-            <Button variant="subtle" style={{ flexShrink: 0 }} onClick={() => signOut(auth)}>
+          <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
+            {phone ? (
+              <ThemeSwitch compact />
+            ) : (
+              <Box w={150}>
+                <ThemeSwitch />
+              </Box>
+            )}
+            <Button variant="subtle" onClick={() => signOut(auth)}>
               Sign out
             </Button>
           </Group>
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="xs">
-        {sections.map((section) => (
-          <NavLink
-            key={section.path}
-            component={Link}
-            to={section.path}
-            label={section.label}
-            active={pathname.startsWith(section.path)}
-            onClick={close}
-          />
-        ))}
-        {/* The phone header has no room for it, so it stays in the menu there. */}
-        <Box mt="auto" hiddenFrom="sm">
-          <ThemeSwitch />
-        </Box>
-      </AppShell.Navbar>
+      {phone && (
+        <AppShell.Footer>
+          <nav className="app-tabbar" aria-label="Sections" style={{ height: 60 }}>
+            {sections.map((section) =>
+              link(
+                section,
+                'app-tabbar-link',
+                <span style={{ position: 'relative', display: 'flex' }}>
+                  {section.icon}
+                  {counts[section.path] ? (
+                    <span className="app-count" style={{ position: 'absolute', top: -6, left: 14 }}>
+                      {counts[section.path]}
+                    </span>
+                  ) : null}
+                </span>,
+              ),
+            )}
+          </nav>
+        </AppShell.Footer>
+      )}
       <AppShell.Main>
         <Suspense fallback={<Loader aria-label="Loading" />}>
-          <Routes>
-            <Route path="/schedule" element={<SchedulePage />} />
-            <Route path="/students" element={<StudentsPage />} />
-            <Route path="/students/:id" element={<StudentPage />} />
-            <Route path="/calculator" element={<CalculatorPage />} />
-            <Route path="*" element={<Navigate to="/schedule" replace />} />
-          </Routes>
+          <div key={pathname.split('/')[1]} className="page-enter">
+            <Routes>
+              <Route path="/schedule" element={<SchedulePage />} />
+              <Route path="/students" element={<StudentsPage />} />
+              <Route path="/students/:id" element={<StudentPage />} />
+              <Route path="/calculator" element={<CalculatorPage />} />
+              <Route path="*" element={<Navigate to="/schedule" replace />} />
+            </Routes>
+          </div>
         </Suspense>
       </AppShell.Main>
     </AppShell>

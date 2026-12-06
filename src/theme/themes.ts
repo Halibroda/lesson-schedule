@@ -1,4 +1,4 @@
-import { createTheme, type MantineColorsTuple } from '@mantine/core';
+import { createTheme, Modal, type MantineColorsTuple } from '@mantine/core';
 
 export type ThemeName = 'excel' | 'pink';
 
@@ -13,6 +13,10 @@ const rose: MantineColorsTuple = [
   '#e66596', '#d9548a', '#b83d70', '#a43463', '#902954',
 ];
 
+const modalMotion = Modal.extend({
+  defaultProps: { transitionProps: { transition: 'pop', duration: 180 } },
+});
+
 export const themes = {
   excel: createTheme({
     primaryColor: 'excel',
@@ -22,6 +26,7 @@ export const themes = {
     fontFamily: "Aptos, Calibri, Carlito, 'Segoe UI', sans-serif",
     headings: { fontFamily: "Aptos, Calibri, Carlito, 'Segoe UI', sans-serif" },
     defaultRadius: 2,
+    components: { Modal: modalMotion },
   }),
   pink: createTheme({
     primaryColor: 'rose',
@@ -31,5 +36,6 @@ export const themes = {
     fontFamily: "Nunito, 'Segoe UI', sans-serif",
     headings: { fontFamily: "Nunito, 'Segoe UI', sans-serif" },
     defaultRadius: 'lg',
+    components: { Modal: modalMotion },
   }),
 };

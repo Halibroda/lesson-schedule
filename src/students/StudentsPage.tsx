@@ -1,6 +1,7 @@
-import { Alert, Button, Group, Loader, Paper, Stack, Switch, Text, Title, UnstyledButton } from '@mantine/core';
+import { Alert, Button, Group, Paper, SegmentedControl, Skeleton, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatedMoney } from '../components/AnimatedMoney';
 import { useAllMoney } from '../data/money';
 import { useStudents } from '../data/students';
 import { chargesForStudent } from '../domain/charges';
@@ -30,17 +31,21 @@ export function StudentsPage() {
         <Title order={2}>Students</Title>
         <Button onClick={() => setAdding(true)}>Add student</Button>
       </Group>
-      <Switch
-        label="Show archive"
-        checked={showArchived}
-        onChange={(event) => setShowArchived(event.currentTarget.checked)}
+      <SegmentedControl
+        w="fit-content"
+        aria-label="Which students to show"
+        value={showArchived ? 'archive' : 'active'}
+        onChange={(value) => setShowArchived(value === 'archive')}
+        data={[
+          { value: 'active', label: `Active${data ? ` (${data.filter((s) => !s.archived).length})` : ''}` },
+          { value: 'archive', label: `Archive${data ? ` (${data.filter((s) => s.archived).length})` : ''}` },
+        ]}
       />
 
       {failed && <Alert color="red">Could not load students.</Alert>}
       {(lessons.failed || payments.failed) && (
         <Alert color="red">Could not load balances and lessons.</Alert>
       )}
-      {!students && !failed && <Loader aria-label="Loading" />}
       {students?.length === 0 && (
         <Text c="dimmed">{showArchived ? 'The archive is empty.' : 'No students yet.'}</Text>
       )}
@@ -51,6 +56,9 @@ export function StudentsPage() {
           gap: 'var(--mantine-spacing-sm)',
         }}
       >
+        {!students &&
+          !failed &&
+          [0, 1, 2, 3].map((n) => <Skeleton key={n} h={132} aria-label="Loading" />)}
         {students?.map((student) => (
           <StudentCard
             key={student.id}
@@ -86,7 +94,7 @@ function StudentCard({ student, lessons, payments }: CardProps) {
 
   return (
     <UnstyledButton component={Link} to={`/students/${student.id}`} h="100%">
-      <Paper withBorder p="sm" h="100%">
+      <Paper withBorder p="sm" h="100%" className="student-tile">
         <Stack gap={4} h="100%">
           <div>
             <Text fw={500} truncate>
@@ -103,7 +111,7 @@ function StudentCard({ student, lessons, payments }: CardProps) {
             aria-label="Balance"
             c={balance === null || balance === 0 ? undefined : balance < 0 ? 'red' : 'green'}
           >
-            {balance === null ? '…' : money(balance)}
+            {balance === null ? '…' : <AnimatedMoney amount={balance} currency={student.currency} />}
           </Text>
           <Text size="xs">{money(priceFor(student.pricing))} per lesson</Text>
           <Text size="xs" c="dimmed">

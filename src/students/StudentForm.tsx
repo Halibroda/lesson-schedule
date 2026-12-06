@@ -3,6 +3,7 @@ import { useForm } from '@mantine/form';
 import { useState } from 'react';
 import { createStudent, updateStudent, type StudentInput } from '../data/students';
 import { parseMoney } from '../domain/money';
+import { toast } from '../lib/toast';
 import { priceFor } from '../domain/pricing';
 import type { Student } from '../domain/types';
 
@@ -44,6 +45,7 @@ export function StudentForm({ student, onClose }: Props) {
     setFailed(false);
     try {
       await (student ? updateStudent(student.id, input) : createStudent(input));
+      toast(student ? 'Student saved' : `${input.name} added`);
       onClose();
     } catch (error) {
       console.error(error);

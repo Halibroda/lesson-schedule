@@ -6,8 +6,8 @@ import listPlugin from '@fullcalendar/list';
 import luxonPlugin from '@fullcalendar/luxon3';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
-import { Alert, Button, Group, Stack, Title } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAllMoney } from '../data/money';
 import { saveLesson, useLessonsBetween } from '../data/lessons';
 import { useStudents } from '../data/students';
@@ -15,6 +15,7 @@ import { conflictingIds } from '../domain/conflicts';
 import { kyivDate, ZONE } from '../domain/dates';
 import { gridHours } from '../domain/hours';
 import type { Lesson } from '../domain/types';
+import { summarize } from '../domain/summary';
 import { unpaidLessonIds } from '../domain/unpaid';
 import { calendarLessons } from '../domain/visible';
 import { kyivTime } from './lessonForm';
@@ -41,6 +42,42 @@ export function SchedulePage() {
   // Payment status depends on the whole history, not only the visible period.
   const money = useAllMoney();
 
+  // A lesson that was just added or changed pulses for a moment.
+  const previous = useRef<{ key: string; signatures: Map<string, string> } | null>(null);
+  const [pulsing, setPulsing] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!lessons.data) return;
+    const key = `${range.from.getTime()}-${range.to.getTime()}`;
+    const signatures = new Map(
+      lessons.data.map((l) => [
+        l.id,
+        [l.startAt.getTime(), l.durationMin, l.status, l.studentIds.join(), l.note].join('|'),
+      ]),
+    );
+    const before = previous.current;
+    previous.current = { key, signatures };
+    // The first data of a period is not a change.
+    if (!before || before.key !== key) return;
+    const changed = [...signatures]
+      .filter(([id, signature]) => before.signatures.get(id) !== signature)
+      .map(([id]) => id);
+    if (changed.length > 0) setPulsing(new Set(changed));
+  }, [lessons.data, range]);
+  useEffect(() => {
+    if (pulsing.size === 0) return;
+    const timer = setTimeout(() => setPulsing(new Set()), 2400);
+    return () => clearTimeout(timer);
+  }, [pulsing]);
+
+  const summary = useMemo(
+    () =>
+      students.data && money.lessons.data && money.payments.data
+        ? summarize(money.lessons.data, money.payments.data, students.data, new Date())
+        : null,
+    [students.data, money.lessons.data, money.payments.data],
+  );
+  const names = new Map(students.data?.map((s) => [s.id, s.name]));
+
   const { events, hours } = useMemo(() => {
     const names = new Map(students.data?.map((s) => [s.id, s.name]));
     // Wait for students, otherwise lessons of archived ones would flash.
@@ -62,12 +99,13 @@ export function SchedulePage() {
         `lesson-${lesson.status}`,
         ...(conflicts.has(lesson.id) ? ['lesson-conflict'] : []),
         ...(unpaid.has(lesson.id) ? ['lesson-unpaid'] : []),
+        ...(pulsing.has(lesson.id) ? ['lesson-pulse'] : []),
       ],
       editable: lesson.status === 'planned',
       extendedProps: { lesson },
     }));
     return { events, hours: gridHours(visible) };
-  }, [lessons.data, students.data, money.lessons.data, money.payments.data]);
+  }, [lessons.data, students.data, money.lessons.data, money.payments.data, pulsing]);
 
   function datesSet({ start, end }: DatesSetArg) {
     setRange((current) =>
@@ -105,6 +143,33 @@ export function SchedulePage() {
         <Title order={2}>Schedule</Title>
         <Button onClick={() => setTarget(now())}>Add lesson</Button>
       </Group>
+      {summary && (
+        <Paper bg="var(--app-head-cell-bg)" p="sm">
+          <Group gap="xl" justify="space-between">
+            <Text fw={500}>
+              {summary.todayCount === 0
+                ? 'No lessons today'
+                : `Today: ${summary.todayCount} ${summary.todayCount === 1 ? 'lesson' : 'lessons'}`}
+              {summary.next &&
+                `, next at ${kyivTime(summary.next.startAt)} with ${summary.next.studentIds
+                  .map((id) => names.get(id) ?? '…')
+                  .join(', ')}`}
+            </Text>
+            <Group gap="md">
+              {summary.unmarked > 0 && (
+                <Text size="sm" c="red">
+                  {summary.unmarked} {summary.unmarked === 1 ? 'lesson' : 'lessons'} to mark
+                </Text>
+              )}
+              {summary.debtors > 0 && (
+                <Text size="sm" c="red">
+                  {summary.debtors} {summary.debtors === 1 ? 'student owes' : 'students owe'} money
+                </Text>
+              )}
+            </Group>
+          </Group>
+        </Paper>
+      )}
       {(lessons.failed || students.failed || money.lessons.failed || money.payments.failed) && (
         <Alert color="red">Could not load the schedule.</Alert>
       )}

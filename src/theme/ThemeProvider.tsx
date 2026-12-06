@@ -1,11 +1,13 @@
 import { MantineProvider } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
+import '@mantine/notifications/styles.css';
 import '@fontsource/carlito/400.css';
 import '@fontsource/carlito/700.css';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/500.css';
 import '@fontsource/nunito/600.css';
 import '@fontsource/nunito/700.css';
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useState, type ReactNode } from 'react';
 import { ThemeContext } from './themeContext';
 import { themes, type ThemeName } from './themes';
 import './themes.css';
@@ -22,7 +24,15 @@ function savedTheme(): ThemeName {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [name, setName] = useState(savedTheme);
+  const [name, setThemeName] = useState(savedTheme);
+
+  // Colours fade for a moment, only when the person switches (not on load).
+  const setName = useCallback((next: ThemeName) => {
+    const root = document.documentElement;
+    root.classList.add('theme-fading');
+    setTimeout(() => root.classList.remove('theme-fading'), 500);
+    setThemeName(next);
+  }, []);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = name;
@@ -39,6 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <ThemeContext value={{ name, setName }}>
       <MantineProvider theme={themes[name]} forceColorScheme="light">
+        <Notifications position="top-center" zIndex={1000} />
         {children}
       </MantineProvider>
     </ThemeContext>

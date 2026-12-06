@@ -9,8 +9,8 @@ interface Props {
 export function PeriodPicker({ period, onChange }: Props) {
   const today = kyivDate(new Date());
   const presets: [string, number][] = [
-    ['This month', 0],
     ['Last month', -1],
+    ['This month', 0],
     ['Next month', 1],
   ];
   return (
@@ -30,16 +30,21 @@ export function PeriodPicker({ period, onChange }: Props) {
         />
       </Group>
       <Group gap="xs">
-        {presets.map(([label, offset]) => (
-          <Button
-            key={label}
-            variant="default"
-            size="xs"
-            onClick={() => onChange(monthPeriod(today, offset))}
-          >
-            {label}
-          </Button>
-        ))}
+        {presets.map(([label, offset]) => {
+          const preset = monthPeriod(today, offset);
+          const selected = preset.from === period.from && preset.to === period.to;
+          return (
+            <Button
+              key={label}
+              variant={selected ? 'filled' : 'default'}
+              aria-pressed={selected}
+              size="xs"
+              onClick={() => onChange(preset)}
+            >
+              {label}
+            </Button>
+          );
+        })}
       </Group>
     </Stack>
   );

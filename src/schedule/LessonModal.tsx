@@ -28,11 +28,12 @@ import {
   stopSeriesFrom,
 } from '../data/lessons';
 import { changeImpacts, type Change } from '../domain/change';
-import { cancelLesson } from '../domain/charges';
+import { cancelLesson, markDone } from '../domain/charges';
 import { kyivDate, kyivDateTime } from '../domain/dates';
 import { generateLessons } from '../domain/series';
 import { formatMoney } from '../domain/money';
-import { newPayment } from '../domain/payNow';
+import { newPayment, payNow } from '../domain/payNow';
+import { toast } from '../lib/toast';
 import type { Lesson, Student } from '../domain/types';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
@@ -53,6 +54,15 @@ import {
 } from './lessonForm';
 
 const weekdays = weekdayNames.map((label, index) => ({ value: String(index + 1), label }));
+
+/** What to tell the person after a lesson was saved. */
+function savedMessage(saved: Lesson, previous?: Lesson): string {
+  if (!previous) return 'Lesson added';
+  if (saved.status === 'done' && previous.status !== 'done') return 'Lesson marked as completed';
+  if (saved.status === 'cancelled' && previous.status !== 'cancelled') return 'Lesson cancelled';
+  if (saved.status === 'planned' && previous.status === 'cancelled') return 'Lesson is back in the schedule';
+  return 'Lesson saved';
+}
 
 export type Target = { lesson: Lesson } | { date: string; time: string };
 
@@ -96,11 +106,12 @@ export function LessonModal({ target, students, onClose }: Props) {
     .map((s) => ({ value: s.id, label: s.name }));
   const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? 'Unknown student';
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, message: string) {
     setSaving(true);
     setError(null);
     try {
       await action();
+      toast(message);
       onClose();
     } catch (e) {
       console.error(e);
@@ -132,10 +143,12 @@ export function LessonModal({ target, students, onClose }: Props) {
     setSaving(true);
     setError(null);
     const apply = () =>
-      run(() =>
-        change.deleteLessonId
-          ? deleteLesson(change.deleteLessonId)
-          : saveLesson(change.saveLessons![0]!),
+      run(
+        () =>
+          change.deleteLessonId
+            ? deleteLesson(change.deleteLessonId)
+            : saveLesson(change.saveLessons![0]!),
+        change.deleteLessonId ? 'Lesson deleted' : savedMessage(change.saveLessons![0]!, lesson),
       );
     try {
       const impacts = changeImpacts(await loadStudentData(studentIds), change);
@@ -163,7 +176,7 @@ export function LessonModal({ target, students, onClose }: Props) {
     accounted
       ? void guarded({ deleteLessonId: lesson!.id }, lesson!.studentIds, true)
       : confirming === 'delete'
-        ? void run(() => deleteLesson(lesson!.id))
+        ? void run(() => deleteLesson(lesson!.id), 'Lesson deleted')
         : setConfirming('delete');
 
   function save() {
@@ -175,13 +188,15 @@ export function LessonModal({ target, students, onClose }: Props) {
     const list = participantList(values);
     const durationMin = Number(values.duration);
     if (mode === 'following') {
-      void run(() =>
-        changeSeriesFrom(lesson!.seriesId!, fromDate, {
-          weekday: Number(values.weekday),
-          startTime: values.time,
-          durationMin,
-          participants: list,
-        }),
+      void run(
+        () =>
+          changeSeriesFrom(lesson!.seriesId!, fromDate, {
+            weekday: Number(values.weekday),
+            startTime: values.time,
+            durationMin,
+            participants: list,
+          }),
+        'Series updated',
       );
       return;
     }
@@ -201,7 +216,7 @@ export function LessonModal({ target, students, onClose }: Props) {
         setError('One of the days has no lesson before the end date. Remove it or change the date.');
         return;
       }
-      void run(() => createSeries(series));
+      void run(() => createSeries(series), 'Weekly lessons added');
       return;
     }
 
@@ -249,7 +264,11 @@ export function LessonModal({ target, students, onClose }: Props) {
   async function finishDone(done: Lesson, payments: PaymentInput[]) {
     setSaving(true);
     setError(null);
-    const apply = () => run(() => saveLessonWithPayments(done, payments));
+    const apply = () =>
+      run(
+        () => saveLessonWithPayments(done, payments),
+        payments.length > 0 ? 'Lesson completed and payment added' : 'Lesson marked as completed',
+      );
     try {
       const impacts = changeImpacts(await loadStudentData(done.studentIds), {
         saveLessons: [done],
@@ -261,6 +280,24 @@ export function LessonModal({ target, students, onClose }: Props) {
       } else {
         await apply();
       }
+    } catch (e) {
+      console.error(e);
+      setError('Could not save. Try again.');
+      setSaving(false);
+    }
+  }
+
+  /** One click for a single-student lesson: completed, and the student paid for it. */
+  async function quickDonePaid() {
+    setSaving(true);
+    setError(null);
+    try {
+      const done = markDone(lesson!);
+      const [data] = await loadStudentData(lesson!.studentIds);
+      const needed = data ? payNow(data, done).suggested : 0;
+      const payments: PaymentInput[] =
+        needed > 0 ? [{ studentId: lesson!.studentIds[0]!, amountMinor: needed, paidOn: today, note: '' }] : [];
+      await finishDone(done, payments);
     } catch (e) {
       console.error(e);
       setError('Could not save. Try again.');
@@ -552,6 +589,16 @@ export function LessonModal({ target, students, onClose }: Props) {
             >
               Mark completed
             </Button>
+            {lesson.studentIds.length === 1 && (
+              <Button
+                variant="light"
+                color="green"
+                disabled={saving || kyivDate(lesson.startAt) > today}
+                onClick={() => void quickDonePaid()}
+              >
+                Completed and paid
+              </Button>
+            )}
             <Button variant="light" color="orange" disabled={saving} onClick={() => openStep('cancel')}>
               Cancel lesson
             </Button>
@@ -583,7 +630,7 @@ export function LessonModal({ target, students, onClose }: Props) {
                   disabled={saving}
                   onClick={() =>
                     confirming === 'stop'
-                      ? void run(() => stopSeriesFrom(lesson.seriesId!, fromDate))
+                      ? void run(() => stopSeriesFrom(lesson.seriesId!, fromDate), 'Series stopped')
                       : setConfirming('stop')
                   }
                 >

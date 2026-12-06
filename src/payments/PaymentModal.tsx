@@ -2,7 +2,8 @@ import { Alert, Button, Group, Modal, Stack, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { createPayment } from '../data/payments';
 import { kyivDate } from '../domain/dates';
-import { parseMoney } from '../domain/money';
+import { formatMoney, parseMoney } from '../domain/money';
+import { toast } from '../lib/toast';
 import { priceText } from '../schedule/lessonForm';
 
 interface Props {
@@ -28,6 +29,7 @@ export function PaymentModal({ studentId, studentName, suggestedMinor, onClose }
     setError(null);
     try {
       await createPayment({ studentId, amountMinor, paidOn, note: note.trim() });
+      toast(`Payment added: ${formatMoney(amountMinor)}, ${studentName}`);
       onClose();
     } catch (e) {
       console.error(e);

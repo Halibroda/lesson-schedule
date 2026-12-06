@@ -1,6 +1,7 @@
-import { Alert, Anchor, Button, Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Section } from '../components/Section';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { downloadBackup } from '../data/backup';
 import { useAllMoney } from '../data/money';
@@ -25,15 +26,19 @@ export function CalculatorPage() {
   return (
     <Stack maw={640}>
       <Title order={2}>Calculator</Title>
-      <PeriodPicker period={period} onChange={setPeriod} />
+      <Section title="Period">
+        <Stack gap="xs">
+          <PeriodPicker period={period} onChange={setPeriod} />
+          {!valid && <Alert color="orange">Enter a valid period.</Alert>}
+          {period.to > horizonDate(today) && (
+            <Alert color="orange">
+              Series lessons are created about 3 months ahead, so later ones are not included.
+            </Alert>
+          )}
+        </Stack>
+      </Section>
 
       {failed && <Alert color="red">Could not load data.</Alert>}
-      {!valid && <Alert color="orange">Enter a valid period.</Alert>}
-      {period.to > horizonDate(today) && (
-        <Alert color="orange">
-          Series lessons are created about 3 months ahead, so later ones are not included.
-        </Alert>
-      )}
 
       {!failed &&
         (students.data && lessons.data && payments.data ? (
@@ -46,7 +51,7 @@ export function CalculatorPage() {
             />
           )
         ) : (
-          <Loader aria-label="Loading" />
+          <Skeleton h={260} aria-label="Loading" />
         ))}
 
       <Backup />
@@ -77,24 +82,30 @@ function Results({ students, lessons, payments, period }: ResultsProps) {
 
   return (
     <>
-      <Title order={3}>Earned</Title>
-      <SimpleGrid cols={2} spacing="xs">
-        <Total label="Completed lessons" value={earnings.earned} />
-        <Total label="Payments received" value={earnings.received} />
-      </SimpleGrid>
-      {earned.map((student) => (
-        <Group key={student.id} justify="space-between">
-          <Text>{student.name}</Text>
-          <Text>{formatMoney(earnings.earnedByStudent[student.id]!)}</Text>
-        </Group>
-      ))}
+      <Section title="Earned">
+        <Stack gap="xs">
+          <SimpleGrid cols={2} spacing="xs">
+            <Total label="Completed lessons" value={earnings.earned} />
+            <Total label="Payments received" value={earnings.received} />
+          </SimpleGrid>
+          {earned.map((student) => (
+            <Group key={student.id} justify="space-between">
+              <Text>{student.name}</Text>
+              <Text>{formatMoney(earnings.earnedByStudent[student.id]!)}</Text>
+            </Group>
+          ))}
+        </Stack>
+      </Section>
 
-      <Title order={3}>To be paid</Title>
-      <Total label="Total" value={due.reduce((sum, row) => sum + row.due.total, 0)} />
-      {due.length === 0 && <Text c="dimmed">Nobody needs to pay for this period.</Text>}
-      {due.map((row) => (
-        <DueCard key={row.student.id} student={row.student} due={row.due} />
-      ))}
+      <Section title="To be paid">
+        <Stack gap="xs">
+          <Total label="Total" value={due.reduce((sum, row) => sum + row.due.total, 0)} />
+          {due.length === 0 && <Text c="dimmed">Nobody needs to pay for this period.</Text>}
+          {due.map((row) => (
+            <DueCard key={row.student.id} student={row.student} due={row.due} />
+          ))}
+        </Stack>
+      </Section>
     </>
   );
 }
@@ -107,7 +118,7 @@ function DueCard({ student, due }: { student: Student; due: Due }) {
     ['Free credit', -due.freeCredit],
   ];
   return (
-    <Paper withBorder p="sm">
+    <Paper bg="var(--app-head-cell-bg)" p="sm">
       <Group justify="space-between">
         <Anchor component={Link} to={`/students/${student.id}`} fw={500}>
           {student.name}
@@ -132,7 +143,7 @@ function DueCard({ student, due }: { student: Student; due: Due }) {
 
 function Total({ label, value }: { label: string; value: number }) {
   return (
-    <Paper withBorder p="xs">
+    <Paper bg="var(--app-head-cell-bg)" p="xs">
       <Text size="xs" c="dimmed">
         {label}
       </Text>
@@ -158,15 +169,16 @@ function Backup() {
   }
 
   return (
-    <Stack gap="xs" mt="lg">
-      <Title order={3}>Backup</Title>
-      <Text size="sm" c="dimmed">
-        All students, lessons and payments in one file. Keep it somewhere safe.
-      </Text>
-      <Button variant="default" onClick={download} loading={busy} w="fit-content">
-        Export to JSON
-      </Button>
-      {failed && <Alert color="red">Could not create a backup. Check your connection.</Alert>}
-    </Stack>
+    <Section title="Backup">
+      <Stack gap="xs">
+        <Text size="sm" c="dimmed">
+          All students, lessons and payments in one file. Keep it somewhere safe.
+        </Text>
+        <Button variant="default" onClick={download} loading={busy} w="fit-content">
+          Export to JSON
+        </Button>
+        {failed && <Alert color="red">Could not create a backup. Check your connection.</Alert>}
+      </Stack>
+    </Section>
   );
 }

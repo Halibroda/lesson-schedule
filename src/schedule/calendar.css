@@ -114,3 +114,13 @@
   margin-left: 8px;
   vertical-align: middle;
 }
+
+.fc .lesson-pulse {
+  animation: lesson-pulse 1.2s ease-out 2;
+}
+
+.fc .fc-event.lesson-unpaid .fc-event-main::after,
+.fc .fc-daygrid-event.lesson-unpaid::after,
+.fc .fc-list-event.lesson-unpaid .fc-list-event-title::after {
+  animation: pop-in 0.3s ease-out;
+}

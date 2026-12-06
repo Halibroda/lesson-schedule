@@ -75,10 +75,6 @@
   --burger-color: var(--app-header-text);
 }
 
-.mantine-AppShell-navbar {
-  background: var(--app-navbar-bg);
-}
-
 .mantine-AppShell-main {
   background: var(--app-main-bg);
 }
@@ -87,9 +83,6 @@
   background-color: var(--app-surface-bg);
 }
 
-.mantine-NavLink-root[data-active] {
-  --nl-bg: var(--app-active-bg);
-  --nl-hover: var(--app-active-bg);
-  --nl-color: var(--app-active-text);
-  font-weight: 700;
+.mantine-AppShell-footer {
+  background: var(--app-navbar-bg);
 }

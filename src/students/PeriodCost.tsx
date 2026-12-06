@@ -1,5 +1,6 @@
-import { Alert, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { Alert, Group, Paper, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
+import { Section } from '../components/Section';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { kyivDate, monthPeriod } from '../domain/dates';
 import type { Ledger } from '../domain/ledger';
@@ -23,8 +24,8 @@ export function PeriodCost({ studentId, lessons, ledger, money }: Props) {
   const due = dueForPeriod(ledger, lessons, studentId, period);
 
   return (
+    <Section title="Cost for a period">
     <Stack gap="xs">
-      <Title order={3}>Cost for a period</Title>
       <PeriodPicker period={period} onChange={setPeriod} />
       {!valid && <Alert color="orange">Enter a valid period.</Alert>}
       {period.to > horizonDate(today) && (
@@ -33,7 +34,7 @@ export function PeriodCost({ studentId, lessons, ledger, money }: Props) {
         </Alert>
       )}
       {valid && (
-        <Paper withBorder p="sm">
+        <Paper bg="var(--app-head-cell-bg)" p="sm">
           <Row label={`Completed lessons (${cost.completedCount})`} value={money(cost.completed)} />
           <Row label={`Planned lessons (${cost.plannedCount})`} value={money(cost.planned)} />
           <Row label="Lessons cost" value={money(cost.total)} strong />
@@ -44,6 +45,7 @@ export function PeriodCost({ studentId, lessons, ledger, money }: Props) {
         </Paper>
       )}
     </Stack>
+    </Section>
   );
 }
 

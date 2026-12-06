@@ -24,7 +24,7 @@ export function CalculatorPage() {
   const valid = period.from && period.to && period.from <= period.to;
 
   return (
-    <Stack maw={640}>
+    <Stack maw={640} mx="auto">
       <Title order={2}>Calculator</Title>
       <Section title="Period">
         <Stack gap="xs">

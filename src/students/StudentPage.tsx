@@ -44,7 +44,7 @@ export function StudentPage() {
   }
   if (!students.data) {
     return (
-      <Stack maw={640} aria-label="Loading">
+      <Stack maw={640} mx="auto" aria-label="Loading">
         <Skeleton h={36} w="50%" />
         <Skeleton h={90} />
         <Skeleton h={200} />
@@ -94,7 +94,7 @@ export function StudentPage() {
   }
 
   return (
-    <Stack maw={640}>
+    <Stack maw={640} mx="auto">
       <Anchor component={Link} to="/students" size="sm">
         ← All students
       </Anchor>

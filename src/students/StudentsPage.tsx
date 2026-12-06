@@ -26,7 +26,7 @@ export function StudentsPage() {
     .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
   return (
-    <Stack maw={960}>
+    <Stack maw={960} mx="auto">
       <Group justify="space-between">
         <Title order={2}>Students</Title>
         <Button onClick={() => setAdding(true)}>Add student</Button>

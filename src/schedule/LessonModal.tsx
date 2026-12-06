@@ -599,7 +599,7 @@ export function LessonModal({ target, students, onClose }: Props) {
                 disabled={saving || kyivDate(lesson.startAt) > today}
                 onClick={() => openStep('done')}
               >
-                Mark completed
+                Completed
               </Button>
               <Button variant="light" color="orange" disabled={saving} onClick={() => openStep('cancel')}>
                 Cancel lesson

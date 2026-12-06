@@ -9,9 +9,11 @@ export interface Summary {
   todayCount: number;
   /** The nearest lesson later today. */
   next: Lesson | null;
-  /** Planned lessons whose time has passed: they still need to be marked. */
+  /** Planned lessons whose time has passed: they still need to be marked. Oldest first. */
+  unmarkedLessons: Lesson[];
+  /** Active students with unpaid lessons, the biggest debt first. */
+  debtorList: { student: Student; debt: number }[];
   unmarked: number;
-  /** Active students with unpaid lessons. */
   debtors: number;
 }
 
@@ -30,19 +32,27 @@ export function summarize(
   const ended = (l: Lesson) =>
     DateTime.fromJSDate(l.startAt, { zone: ZONE }).plus({ minutes: l.durationMin }).toJSDate() <= now;
 
-  const debtors = students.filter((student) => {
-    if (student.archived) return false;
-    const { debt } = buildLedger(
-      chargesForStudent(lessons, student.id),
-      payments.filter((p) => p.studentId === student.id),
-    );
-    return debt > 0;
-  }).length;
+  const debtorList = students
+    .filter((student) => !student.archived)
+    .map((student) => ({
+      student,
+      debt: buildLedger(
+        chargesForStudent(lessons, student.id),
+        payments.filter((p) => p.studentId === student.id),
+      ).debt,
+    }))
+    .filter((row) => row.debt > 0)
+    .sort((a, b) => b.debt - a.debt);
+  const unmarkedLessons = visible
+    .filter((l) => l.status === 'planned' && ended(l))
+    .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
 
   return {
     todayCount: todays.length,
     next: next ?? null,
-    unmarked: visible.filter((l) => l.status === 'planned' && ended(l)).length,
-    debtors,
+    unmarkedLessons,
+    debtorList,
+    unmarked: unmarkedLessons.length,
+    debtors: debtorList.length,
   };
 }

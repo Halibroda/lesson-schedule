@@ -6,11 +6,13 @@ import listPlugin from '@fullcalendar/list';
 import luxonPlugin from '@fullcalendar/luxon3';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
-import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Group, Menu, Paper, Stack, Text, Title } from '@mantine/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAllMoney } from '../data/money';
 import { saveLesson, useLessonsBetween } from '../data/lessons';
 import { useStudents } from '../data/students';
+import { formatMoney } from '../domain/money';
 import { conflictingIds } from '../domain/conflicts';
 import { kyivDate, ZONE } from '../domain/dates';
 import { gridHours } from '../domain/hours';
@@ -18,6 +20,7 @@ import type { Lesson } from '../domain/types';
 import { summarize } from '../domain/summary';
 import { unpaidLessonIds } from '../domain/unpaid';
 import { calendarLessons } from '../domain/visible';
+import { formatShortDateTime } from '../lib/format';
 import { kyivTime } from './lessonForm';
 import { LessonModal, type Target } from './LessonModal';
 import './calendar.css';
@@ -41,6 +44,8 @@ export function SchedulePage() {
   const students = useStudents();
   // Payment status depends on the whole history, not only the visible period.
   const money = useAllMoney();
+  const calendar = useRef<FullCalendar>(null);
+  const navigate = useNavigate();
 
   // A lesson that was just added or changed pulses for a moment.
   const previous = useRef<{ key: string; signatures: Map<string, string> } | null>(null);
@@ -135,6 +140,12 @@ export function SchedulePage() {
     }
   }
 
+  /** Jumps to the lesson's day and opens it. */
+  function openLesson(lesson: Lesson) {
+    calendar.current?.getApi().gotoDate(lesson.startAt);
+    setTarget({ lesson });
+  }
+
   const now = () => ({ date: kyivDate(new Date()), time: kyivTime(new Date()).slice(0, 2) + ':00' });
 
   return (
@@ -157,14 +168,54 @@ export function SchedulePage() {
             </Text>
             <Group gap="md">
               {summary.unmarked > 0 && (
-                <Text size="sm" c="red">
-                  {summary.unmarked} {summary.unmarked === 1 ? 'lesson' : 'lessons'} to mark
-                </Text>
+                <Menu position="bottom-end" shadow="md" width={280} withinPortal>
+                  <Menu.Target>
+                    <Button variant="light" color="red" size="compact-sm" rightSection="▾">
+                      {summary.unmarked} {summary.unmarked === 1 ? 'lesson' : 'lessons'} to mark
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Label>Open a lesson to mark it</Menu.Label>
+                    {summary.unmarkedLessons.slice(0, 12).map((lesson) => (
+                      <Menu.Item key={lesson.id} onClick={() => openLesson(lesson)}>
+                        <Text size="sm" fw={500}>
+                          {lesson.studentIds.map((id) => names.get(id) ?? '…').join(', ')}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {formatShortDateTime(kyivDate(lesson.startAt), kyivTime(lesson.startAt))}
+                        </Text>
+                      </Menu.Item>
+                    ))}
+                    {summary.unmarkedLessons.length > 12 && (
+                      <Menu.Label>and {summary.unmarkedLessons.length - 12} older ones</Menu.Label>
+                    )}
+                  </Menu.Dropdown>
+                </Menu>
               )}
               {summary.debtors > 0 && (
-                <Text size="sm" c="red">
-                  {summary.debtors} {summary.debtors === 1 ? 'student owes' : 'students owe'} money
-                </Text>
+                <Menu position="bottom-end" shadow="md" width={260} withinPortal>
+                  <Menu.Target>
+                    <Button variant="light" color="red" size="compact-sm" rightSection="▾">
+                      {summary.debtors} {summary.debtors === 1 ? 'student owes' : 'students owe'} money
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Label>Open a student</Menu.Label>
+                    {summary.debtorList.map(({ student, debt }) => (
+                      <Menu.Item
+                        key={student.id}
+                        rightSection={
+                          <Text size="sm" fw={600} c="red">
+                            {formatMoney(debt, student.currency)}
+                          </Text>
+                        }
+                        onClick={() => navigate(`/students/${student.id}`)}
+                      >
+                        {student.name}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Dropdown>
+                </Menu>
               )}
             </Group>
           </Group>
@@ -175,6 +226,7 @@ export function SchedulePage() {
       )}
       {moveFailed && <Alert color="red">Could not move the lesson.</Alert>}
       <FullCalendar
+        ref={calendar}
         plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, luxonPlugin]}
         locale={enGbLocale}
         views={calendarViews}

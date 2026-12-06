@@ -175,7 +175,6 @@ export function SchedulePage() {
                     </Button>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Label>Open a lesson to mark it</Menu.Label>
                     {summary.unmarkedLessons.slice(0, 12).map((lesson) => (
                       <Menu.Item key={lesson.id} onClick={() => openLesson(lesson)}>
                         <Text size="sm" fw={500}>
@@ -200,7 +199,6 @@ export function SchedulePage() {
                     </Button>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Label>Open a student</Menu.Label>
                     {summary.debtorList.map(({ student, debt }) => (
                       <Menu.Item
                         key={student.id}

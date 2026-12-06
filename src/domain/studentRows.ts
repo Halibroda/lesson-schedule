@@ -77,6 +77,7 @@ export interface PeriodSummary {
   plannedCount: number;
   planned: number;
   cost: number;
+  /** Unpaid and not yet held lessons before the period. */
   debtBefore: number;
   /** Completed lessons in the period that are already covered. */
   alreadyPaid: number;
@@ -87,19 +88,26 @@ export interface PeriodSummary {
 
 export interface SummaryInput {
   cost: { completedCount: number; completed: number; plannedCount: number; planned: number; total: number };
-  due: { debtBefore: number; unpaidInPeriod: number; plannedInPeriod: number; total: number };
+  due: {
+    debtBefore: number;
+    plannedBefore: number;
+    unpaidInPeriod: number;
+    plannedInPeriod: number;
+    total: number;
+  };
 }
 
 /** Rows that add up: cost + debt before − already paid − credit = to be paid. */
 export function periodSummary({ cost, due }: SummaryInput): PeriodSummary {
-  const gross = due.debtBefore + due.unpaidInPeriod + due.plannedInPeriod;
+  const earlier = due.debtBefore + due.plannedBefore;
+  const gross = earlier + due.unpaidInPeriod + due.plannedInPeriod;
   return {
     completedCount: cost.completedCount,
     completed: cost.completed,
     plannedCount: cost.plannedCount,
     planned: cost.planned,
     cost: cost.total,
-    debtBefore: due.debtBefore,
+    debtBefore: earlier,
     alreadyPaid: cost.completed - due.unpaidInPeriod,
     credit: gross - due.total,
     toPay: due.total,

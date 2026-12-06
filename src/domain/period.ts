@@ -32,6 +32,8 @@ export interface Due {
   unpaidInPeriod: number;
   /** Lessons in the period not yet held. */
   plannedInPeriod: number;
+  /** Lessons before the period not yet held: free credit goes to them first. */
+  plannedBefore: number;
   freeCredit: number;
   total: number;
 }
@@ -46,17 +48,24 @@ export function dueForPeriod(
   const unpaid = ledger.charges.filter((charge) => !charge.paid);
   const debtBefore = sum(unpaid.filter((c) => kyivDate(c.startAt) < period.from));
   const unpaidInPeriod = sum(unpaid.filter((c) => inPeriod(kyivDate(c.startAt), period)));
-  const plannedInPeriod = lessons
-    .filter((l) => l.status === 'planned' && inPeriod(kyivDate(l.startAt), period))
-    .reduce((total, l) => total + (l.participants[studentId]?.priceMinor ?? 0), 0);
+  const planned = (keep: (date: string) => boolean) =>
+    lessons
+      .filter((l) => l.status === 'planned' && keep(kyivDate(l.startAt)))
+      .reduce((total, l) => total + (l.participants[studentId]?.priceMinor ?? 0), 0);
+  const plannedInPeriod = planned((date) => inPeriod(date, period));
+  const plannedBefore = planned((date) => date < period.from);
   const { freeCredit } = ledger;
+  // Free credit pays for the oldest lessons first, so earlier ones use it up before this period.
+  const earlier = debtBefore + plannedBefore;
+  const creditLeft = Math.max(0, freeCredit - earlier);
 
   return {
     debtBefore,
     unpaidInPeriod,
     plannedInPeriod,
+    plannedBefore,
     freeCredit,
-    total: Math.max(0, debtBefore + unpaidInPeriod + plannedInPeriod - freeCredit),
+    total: Math.max(0, Math.max(0, earlier - freeCredit) + unpaidInPeriod + plannedInPeriod - creditLeft),
   };
 }
 

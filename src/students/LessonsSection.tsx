@@ -117,7 +117,7 @@ export function LessonsSection({ studentId, lessons, ledger, money, onCancel }: 
                 <Line label={`Completed lessons (${summary.completedCount})`} value={money(summary.completed)} />
                 <Line label={`Planned lessons (${summary.plannedCount})`} value={money(summary.planned)} />
                 <Line label="Lessons cost" value={money(summary.cost)} strong />
-                {summary.debtBefore > 0 && <Line label="Debt before period" value={money(summary.debtBefore)} />}
+                {summary.debtBefore > 0 && <Line label="Earlier lessons" value={money(summary.debtBefore)} />}
                 {summary.alreadyPaid > 0 && <Line label="Already paid" value={`−${money(summary.alreadyPaid)}`} />}
                 {summary.credit > 0 && <Line label="On balance" value={`−${money(summary.credit)}`} />}
                 <Line label="To be paid" value={money(summary.toPay)} strong />

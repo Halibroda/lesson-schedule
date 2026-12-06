@@ -114,8 +114,13 @@ function DueCard({ student, due }: { student: Student; due: Due }) {
   const rows: [string, number][] = [
     ['Debt before period', due.debtBefore],
     ['Unpaid completed', due.unpaidInPeriod],
+    ['Earlier planned', due.plannedBefore],
     ['Planned', due.plannedInPeriod],
-    ['Free credit', -due.freeCredit],
+    [
+      'Free credit',
+      due.total -
+        (due.debtBefore + due.plannedBefore + due.unpaidInPeriod + due.plannedInPeriod),
+    ],
   ];
   return (
     <Paper bg="var(--app-head-cell-bg)" p="sm">

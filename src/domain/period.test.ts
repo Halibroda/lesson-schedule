@@ -31,6 +31,7 @@ describe('due for period', () => {
       debtBefore: 20000,
       unpaidInPeriod: 40000,
       plannedInPeriod: 20000,
+      plannedBefore: 0,
       freeCredit: 10000,
       total: 70000,
     });
@@ -39,6 +40,20 @@ describe('due for period', () => {
   it('is never negative with a large prepayment', () => {
     const ledger = ledgerFor(lessons, [payment('2026-12-02', 500000)]);
     expect(dueForPeriod(ledger, lessons, 'a', december).total).toBe(0);
+  });
+});
+
+describe('due for a later period', () => {
+  const planned = (date: string) => lesson(date, { a: 111 }, { status: 'planned' });
+  const days = (month: string, count: number) =>
+    Array.from({ length: count }, (_, i) => planned(`${month}-${String(i + 1).padStart(2, '0')}`));
+
+  it('lets earlier planned lessons use the credit first', () => {
+    const all = [...days('2026-12', 9), ...days('2027-01', 10)];
+    const ledger = ledgerFor(all, [payment('2026-11-01', 777)]);
+    expect(dueForPeriod(ledger, all, 'a', { from: '2026-12-01', to: '2026-12-31' }).total).toBe(222);
+    // 222 still owed for December plus all of January.
+    expect(dueForPeriod(ledger, all, 'a', { from: '2027-01-01', to: '2027-01-31' }).total).toBe(1332);
   });
 });
 

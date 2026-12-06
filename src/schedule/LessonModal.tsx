@@ -581,17 +581,10 @@ export function LessonModal({ target, students, onClose }: Props) {
         )}
 
         {lesson && lesson.status === 'planned' && mode === 'single' && !step && (
-          <Group grow>
-            <Button
-              color="green"
-              disabled={saving || kyivDate(lesson.startAt) > today}
-              onClick={() => openStep('done')}
-            >
-              Mark completed
-            </Button>
+          <Stack gap="xs">
             {lesson.studentIds.length === 1 && (
               <Button
-                variant="light"
+                fullWidth
                 color="green"
                 disabled={saving || kyivDate(lesson.startAt) > today}
                 onClick={() => void quickDonePaid()}
@@ -599,10 +592,20 @@ export function LessonModal({ target, students, onClose }: Props) {
                 Completed and paid
               </Button>
             )}
-            <Button variant="light" color="orange" disabled={saving} onClick={() => openStep('cancel')}>
-              Cancel lesson
-            </Button>
-          </Group>
+            <Group grow wrap="nowrap">
+              <Button
+                variant={lesson.studentIds.length === 1 ? 'light' : 'filled'}
+                color="green"
+                disabled={saving || kyivDate(lesson.startAt) > today}
+                onClick={() => openStep('done')}
+              >
+                Mark completed
+              </Button>
+              <Button variant="light" color="orange" disabled={saving} onClick={() => openStep('cancel')}>
+                Cancel lesson
+              </Button>
+            </Group>
+          </Stack>
         )}
 
         {!step && (

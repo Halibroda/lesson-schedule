@@ -36,9 +36,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = name;
-    document
-      .querySelector('link[rel="icon"]')
-      ?.setAttribute('href', name === 'pink' ? '/favicon-pink.svg' : '/favicon.svg');
+    // Safari ignores SVG icons, so every format follows the theme.
+    const suffix = name === 'pink' ? '-pink' : '';
+    const icons: [string, string][] = [
+      ['link[rel="icon"][type="image/svg+xml"]', `/favicon${suffix}.svg`],
+      ['link[rel="icon"][sizes="32x32"]', `/favicon${suffix}-32.png`],
+      ['link[rel="icon"][sizes="64x64"]', `/favicon${suffix}-64.png`],
+      ['link[rel="apple-touch-icon"]', `/apple-touch-icon${suffix}.png`],
+    ];
+    for (const [selector, href] of icons) {
+      document.querySelector(selector)?.setAttribute('href', href);
+    }
     try {
       localStorage.setItem(KEY, name);
     } catch {

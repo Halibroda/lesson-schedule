@@ -1,10 +1,10 @@
-import { AppShell, Button, Group, Loader } from '@mantine/core';
+import { AppShell, Group, Loader } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { extendAllSeries } from './data/lessons';
-import { CalculatorIcon, CalendarIcon, SettingsIcon, StudentsIcon } from './layout/icons';
+import { CalculatorIcon, CalendarIcon, SettingsIcon, SignOutIcon, StudentsIcon } from './layout/icons';
 import './layout/layout.css';
 import { useSummary } from './layout/useNav';
 import { auth } from './lib/firebase';
@@ -31,7 +31,6 @@ const sections: { path: string; label: string; icon: ReactNode }[] = [
   { path: '/schedule', label: 'Schedule', icon: <CalendarIcon /> },
   { path: '/students', label: 'Students', icon: <StudentsIcon /> },
   { path: '/calculator', label: 'Calculator', icon: <CalculatorIcon /> },
-  { path: '/settings', label: 'Settings', icon: <SettingsIcon /> },
 ];
 
 export function App() {
@@ -95,9 +94,24 @@ export function App() {
             )}
           </Group>
           <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
-            <Button variant="subtle" onClick={() => signOut(auth)}>
-              Sign out
-            </Button>
+            <Link
+              to="/settings"
+              className="app-icon-btn"
+              data-active={pathname.startsWith('/settings') || undefined}
+              aria-label="Settings"
+              title="Settings"
+            >
+              <SettingsIcon />
+            </Link>
+            <button
+              type="button"
+              className="app-icon-btn"
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={() => signOut(auth)}
+            >
+              <SignOutIcon />
+            </button>
           </Group>
         </Group>
       </AppShell.Header>

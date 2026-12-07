@@ -53,6 +53,8 @@ export interface Student {
   id: string;
   name: string;
   contact: string;
+  /** Where lessons are held, for example a video call address. Optional. */
+  link?: string;
   note: string;
   currency: Currency;
   pricing: Pricing;

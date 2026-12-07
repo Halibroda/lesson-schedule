@@ -2,6 +2,7 @@ import { Alert, Button, Group, Modal, NumberInput, Stack, Textarea, TextInput } 
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
 import { createStudent, updateStudent, type StudentInput } from '../data/students';
+import { webLink } from '../domain/link';
 import { parseMoney } from '../domain/money';
 import { toast } from '../lib/toast';
 import { priceFor } from '../domain/pricing';
@@ -20,6 +21,7 @@ export function StudentForm({ student, onClose }: Props) {
     initialValues: {
       name: student?.name ?? '',
       contact: student?.contact ?? '',
+      link: student?.link ?? '',
       rate: student ? String(priceFor(student.pricing) / 100) : '',
       duration: student?.defaultDurationMin ?? 60,
       note: student?.note ?? '',
@@ -27,6 +29,8 @@ export function StudentForm({ student, onClose }: Props) {
     validate: {
       name: (value) =>
         !value.trim() ? 'Enter a name' : value.length > 200 ? 'The name is too long' : null,
+      link: (value) =>
+        value.trim() && !webLink(value) ? 'Enter a web address, for example meet.google.com/abc' : null,
       rate: (value) => (parseMoney(value) === null ? 'Enter an amount, for example 500' : null),
       duration: (value) =>
         Number.isInteger(value) && value > 0 ? null : 'Enter a duration in minutes',
@@ -37,6 +41,7 @@ export function StudentForm({ student, onClose }: Props) {
     const input: StudentInput = {
       name: values.name.trim(),
       contact: values.contact.trim(),
+      link: webLink(values.link) ?? '',
       note: values.note.trim(),
       pricing: { type: 'perLesson', amountMinor: parseMoney(values.rate)! },
       defaultDurationMin: values.duration,
@@ -60,6 +65,13 @@ export function StudentForm({ student, onClose }: Props) {
         <Stack>
           <TextInput label="Name" withAsterisk data-autofocus {...form.getInputProps('name')} />
           <TextInput label="Contact" placeholder="Phone or Telegram" {...form.getInputProps('contact')} />
+          <TextInput
+            label="Lesson link"
+            description="Optional. A video call or class address."
+            placeholder="https://meet.google.com/..."
+            inputMode="url"
+            {...form.getInputProps('link')}
+          />
           <TextInput
             label="Rate per lesson, UAH"
             withAsterisk

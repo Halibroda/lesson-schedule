@@ -17,6 +17,7 @@ import { withoutCharge, type LessonRow } from '../domain/studentRows';
 import type { Lesson } from '../domain/types';
 import { formatDate } from '../lib/format';
 import { PaymentModal } from '../payments/PaymentModal';
+import { OpenLinkButton } from '../components/OpenLinkButton';
 import { LessonsSection } from './LessonsSection';
 import { PaymentsSection } from './PaymentsSection';
 import { ToPayCard } from './ToPayCard';
@@ -154,6 +155,7 @@ export function StudentPage() {
 
       <Section title="Profile">
         {student.contact && <Text>{student.contact}</Text>}
+        <OpenLinkButton link={student.link} style={{ alignSelf: 'flex-start' }} />
         <Text size="sm" c="dimmed">
           {money(priceFor(student.pricing))} per lesson, {student.defaultDurationMin} min
         </Text>
@@ -176,6 +178,7 @@ export function StudentPage() {
             lessons={billingLessons(lessons.data!, student)}
             ledger={ledger}
             money={money}
+            link={student.link}
             onCancel={askCancel}
           />
 

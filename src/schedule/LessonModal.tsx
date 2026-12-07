@@ -1,3 +1,5 @@
+import { OpenLinkButton } from '../components/OpenLinkButton';
+import { DateField, TimeField } from '../components/DateTimeFields';
 import {
   Alert,
   Badge,
@@ -322,6 +324,17 @@ export function LessonModal({ target, students, onClose }: Props) {
   return (
     <Modal opened onClose={onClose} title={title}>
       <Stack>
+        {lesson && lesson.status === 'planned' && (
+          <Group gap="xs">
+            {lesson.studentIds.map((id) => (
+              <OpenLinkButton
+                key={id}
+                link={students.find((s) => s.id === id)?.link}
+                label={lesson.studentIds.length > 1 ? `Open link: ${nameOf(id)}` : 'Open lesson link'}
+              />
+            ))}
+          </Group>
+        )}
         {lesson && !editable && (
           <>
             <Alert color={cancelled ? 'gray' : 'green'}>
@@ -476,17 +489,16 @@ export function LessonModal({ target, students, onClose }: Props) {
                   onChange={(slots) => set({ slots })}
                 />
                 <Group grow>
-                  <TextInput
-                    type="date"
+                  <DateField
                     label="Starting from"
                     value={values.date}
-                    onChange={(e) => set({ date: e.currentTarget.value })}
+                    onChange={(date) => set({ date })}
                   />
-                  <TextInput
-                    type="date"
+                  <DateField
                     label="Until (optional)"
+                    clearable
                     value={values.endDate}
-                    onChange={(e) => set({ endDate: e.currentTarget.value })}
+                    onChange={(endDate) => set({ endDate })}
                   />
                 </Group>
               </>
@@ -494,12 +506,7 @@ export function LessonModal({ target, students, onClose }: Props) {
               <>
             <Group grow>
               {mode === 'single' ? (
-                <TextInput
-                  type="date"
-                  label="Date"
-                  value={values.date}
-                  onChange={(e) => set({ date: e.currentTarget.value })}
-                />
+                <DateField label="Date" value={values.date} onChange={(date) => set({ date })} />
               ) : (
                 <NativeSelect
                   label="Weekday"
@@ -508,12 +515,7 @@ export function LessonModal({ target, students, onClose }: Props) {
                   onChange={(e) => set({ weekday: e.currentTarget.value })}
                 />
               )}
-              <TextInput
-                type="time"
-                label="Time (Kyiv)"
-                value={values.time}
-                onChange={(e) => set({ time: e.currentTarget.value })}
-              />
+              <TimeField label="Time (Kyiv)" value={values.time} onChange={(time) => set({ time })} />
             </Group>
             <NumberInput
               label="Duration, min"

@@ -2,6 +2,7 @@ import { ActionIcon, Alert, Badge, Box, Button, Collapse, Divider, Group, Paper,
 import { DateTime } from 'luxon';
 import { useState } from 'react';
 import { ExpandRow } from '../components/ExpandRow';
+import { OpenLinkButton } from '../components/OpenLinkButton';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { Section } from '../components/Section';
 import { kyivDate, monthPeriod, type Period } from '../domain/dates';
@@ -17,6 +18,8 @@ interface Props {
   lessons: Lesson[];
   ledger: Ledger;
   money: (amount: number) => string;
+  /** The student's lesson link, opened from planned lessons. */
+  link?: string;
   onCancel: (row: LessonRow) => void;
 }
 
@@ -32,7 +35,7 @@ const monthLabel = (date: string) =>
   DateTime.fromISO(date, { locale: 'en-US' }).toFormat('LLL yyyy');
 
 /** Lessons of a period with their payment status, the period total, and the cancel actions. */
-export function LessonsSection({ studentId, lessons, ledger, money, onCancel }: Props) {
+export function LessonsSection({ studentId, lessons, ledger, money, link, onCancel }: Props) {
   const today = kyivDate(new Date());
   const [period, setPeriod] = useState<Period>(() => monthPeriod(today));
   const [custom, setCustom] = useState(false);
@@ -163,6 +166,7 @@ export function LessonsSection({ studentId, lessons, ledger, money, onCancel }: 
                     <Text size="sm" c="dimmed">
                       {detail(row, charges.get(row.lesson.id)?.coveredBy ?? [], paymentDate, money)}
                     </Text>
+                    {row.status === 'planned' && <OpenLinkButton link={link} />}
                     <Actions row={row} onCancel={onCancel} />
                   </Stack>
                 </ExpandRow>

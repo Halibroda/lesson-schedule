@@ -1,3 +1,4 @@
+import { DateField } from '../components/DateTimeFields';
 import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
@@ -59,12 +60,7 @@ export function PriceChangeModal({ student, onClose }: { student: Student; onClo
           value={price}
           onChange={(e) => setPrice(e.currentTarget.value)}
         />
-        <TextInput
-          type="date"
-          label="Effective from"
-          value={from}
-          onChange={(e) => setFrom(e.currentTarget.value)}
-        />
+        <DateField label="Effective from" value={from} onChange={setFrom} />
         {error && <Alert color="red">{error}</Alert>}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

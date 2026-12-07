@@ -114,6 +114,7 @@ describe.each(Object.entries(valid))('collection %s', (name, data) => {
 describe('value checks', () => {
   it.each([
     ['students', { ...student, name: '' }],
+    ['students', { ...student, link: 5 }],
     ['students', { ...student, pricing: { type: 'perLesson', amountMinor: 1.5 } }],
     ['series', { ...series, weekday: 8 }],
     ['lessons', { ...lesson, status: 'paid' }],

@@ -23,10 +23,11 @@ service cloud.firestore {
     }
 
     function validStudent() {
-      return data().keys().hasOnly(['name', 'contact', 'note', 'currency', 'pricing',
+      return data().keys().hasOnly(['name', 'contact', 'link', 'note', 'currency', 'pricing',
           'defaultDurationMin', 'archived', 'createdAt'])
         && data().name is string && data().name.size() > 0 && data().name.size() <= 200
         && data().contact is string
+        && data().get('link', '') is string
         && data().note is string
         && data().currency == 'UAH'
         && data().pricing.type == 'perLesson'

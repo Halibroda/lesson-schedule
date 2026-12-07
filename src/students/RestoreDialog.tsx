@@ -1,4 +1,5 @@
-import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { DateField, TimeField } from '../components/DateTimeFields';
+import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
 import { useLessonsBetween } from '../data/lessons';
@@ -92,18 +93,17 @@ export function RestoreDialog({ studentName, students, lessons, onClose, onResto
               {lesson.durationMin ? ` (${lesson.durationMin} min)` : ''}
             </Text>
             <Group grow align="flex-end" mt={4}>
-              <TextInput
-                type="date"
+              <DateField
                 label="New date"
                 min={today}
+                clearable
                 value={slots[lesson.id]!.date}
-                onChange={(e) => change(lesson.id, 'date', e.currentTarget.value)}
+                onChange={(value) => change(lesson.id, 'date', value)}
               />
-              <TextInput
-                type="time"
+              <TimeField
                 label="Time"
                 value={slots[lesson.id]!.time}
-                onChange={(e) => change(lesson.id, 'time', e.currentTarget.value)}
+                onChange={(value) => change(lesson.id, 'time', value)}
               />
             </Group>
             {conflicts.has(lesson.id) && (

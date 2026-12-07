@@ -1,4 +1,5 @@
-import { Button, Group, Stack, TextInput } from '@mantine/core';
+import { DateField } from './DateTimeFields';
+import { Button, Group, Stack } from '@mantine/core';
 import { kyivDate, monthPeriod, type Period } from '../domain/dates';
 
 interface Props {
@@ -16,18 +17,8 @@ export function PeriodPicker({ period, onChange }: Props) {
   return (
     <Stack gap="xs">
       <Group grow>
-        <TextInput
-          type="date"
-          label="From"
-          value={period.from}
-          onChange={(e) => onChange({ ...period, from: e.currentTarget.value })}
-        />
-        <TextInput
-          type="date"
-          label="To"
-          value={period.to}
-          onChange={(e) => onChange({ ...period, to: e.currentTarget.value })}
-        />
+        <DateField label="From" value={period.from} onChange={(from) => onChange({ ...period, from })} />
+        <DateField label="To" value={period.to} onChange={(to) => onChange({ ...period, to })} />
       </Group>
       <Group gap="xs">
         {presets.map(([label, offset]) => {

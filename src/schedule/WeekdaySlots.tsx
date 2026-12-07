@@ -1,4 +1,5 @@
-import { ActionIcon, Box, Button, Group, NumberInput, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { TimeField } from '../components/DateTimeFields';
+import { ActionIcon, Box, Button, Group, NumberInput, SimpleGrid, Stack, Text } from '@mantine/core';
 import type { Slot } from './lessonForm';
 
 export const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -54,12 +55,11 @@ export function WeekdaySlots({ slots, defaults, warnings, onChange }: Props) {
               <Text size="sm" style={{ flex: 1, minWidth: 0 }}>
                 {name}
               </Text>
-              <TextInput
-                type="time"
-                w={100}
+              <TimeField
+                w={110}
                 aria-label={`Time, ${name}`}
                 value={slot.time}
-                onChange={(e) => update(day, { time: e.currentTarget.value })}
+                onChange={(time) => update(day, { time })}
               />
               <NumberInput
                 w={70}

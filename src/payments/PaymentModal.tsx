@@ -1,3 +1,4 @@
+import { DateField } from '../components/DateTimeFields';
 import { Alert, Button, Group, Modal, Stack, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { createPayment } from '../data/payments';
@@ -49,12 +50,7 @@ export function PaymentModal({ studentId, studentName, suggestedMinor, onClose }
             value={amount}
             onChange={(e) => setAmount(e.currentTarget.value)}
           />
-          <TextInput
-            type="date"
-            label="Payment date"
-            value={paidOn}
-            onChange={(e) => setPaidOn(e.currentTarget.value)}
-          />
+          <DateField label="Payment date" value={paidOn} onChange={setPaidOn} />
           <TextInput label="Note" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
           {error && <Alert color="red">{error}</Alert>}
           <Group justify="flex-end">

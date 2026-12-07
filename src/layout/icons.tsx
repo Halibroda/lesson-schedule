@@ -72,30 +72,3 @@ export function ExternalLinkIcon() {
     </svg>
   );
 }
-
-/** A small cartoon bunny with a bow; shown beside the title in the pink theme. */
-export function BunnyIcon({ size = 30 }: { size?: number }) {
-  const line = '#7a3a52';
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <g fill="#fff" stroke={line} strokeWidth="1.6" strokeLinejoin="round">
-        <ellipse cx="14" cy="10" rx="4.2" ry="9" transform="rotate(-8 14 10)" />
-        <ellipse cx="27" cy="9.5" rx="4.2" ry="9" transform="rotate(10 27 9.5)" />
-        <ellipse cx="20.5" cy="25" rx="14" ry="11.5" />
-      </g>
-      <ellipse cx="14.3" cy="10.5" rx="1.9" ry="6" fill="#f6a5c0" transform="rotate(-8 14.3 10.5)" />
-      <ellipse cx="26.7" cy="10" rx="1.9" ry="6" fill="#f6a5c0" transform="rotate(10 26.7 10)" />
-      <circle cx="14.5" cy="25" r="1.7" fill={line} />
-      <circle cx="26.5" cy="25" r="1.7" fill={line} />
-      <ellipse cx="20.5" cy="28.4" rx="2" ry="1.4" fill="#f27aa6" />
-      <path d="M20.5 29.8v1.6M18 32c1 .9 2 .9 2.5 0M23 32c-1 .9-2 .9-2.5 0" fill="none" stroke={line} strokeWidth="1.1" strokeLinecap="round" />
-      <circle cx="10" cy="29" r="2.4" fill="#f9bfd2" opacity="0.8" />
-      <circle cx="31" cy="29" r="2.4" fill="#f9bfd2" opacity="0.8" />
-      <g fill="#f0568f" stroke={line} strokeWidth="1.2" strokeLinejoin="round">
-        <path d="M29.5 14.5 36 11.5v7.5z" />
-        <path d="M29.5 14.5 23 11.5v7.5z" />
-        <circle cx="29.5" cy="14.7" r="2" />
-      </g>
-    </svg>
-  );
-}

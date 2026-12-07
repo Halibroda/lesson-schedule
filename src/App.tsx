@@ -4,7 +4,7 @@ import { signOut } from 'firebase/auth';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { extendAllSeries } from './data/lessons';
-import { BunnyIcon, CalculatorIcon, CalendarIcon, SettingsIcon, SignOutIcon, StudentsIcon } from './layout/icons';
+import { CalculatorIcon, CalendarIcon, SettingsIcon, SignOutIcon, StudentsIcon } from './layout/icons';
 import './layout/layout.css';
 import { useSummary } from './layout/useNav';
 import { auth } from './lib/firebase';
@@ -76,9 +76,6 @@ export function App() {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="md">
           <Group h="100%" wrap="nowrap" gap="xl" style={{ minWidth: 0 }}>
             <span className="app-title" style={{ fontSize: phone ? 15 : 20, whiteSpace: phone ? 'normal' : 'nowrap', lineHeight: 1.2 }}>
-              <span className="app-bunny">
-                <BunnyIcon size={phone ? 26 : 32} />
-              </span>
               Lesson Schedule for best English tutor
             </span>
             {!phone && (

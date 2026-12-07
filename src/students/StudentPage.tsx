@@ -1,11 +1,11 @@
 import { Alert, Anchor, Badge, Button, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Section } from '../components/Section';
 import { toast } from '../lib/toast';
 import { ImpactDialog, type Confirmation } from '../components/ImpactDialog';
 import { deletePayment } from '../data/payments';
-import { restoreStudent, saveLesson } from '../data/lessons';
+import { deleteStudent, restoreStudent, saveLesson } from '../data/lessons';
 import { updateStudent, useStudentLessons, useStudentPayments, useStudents } from '../data/students';
 import { changeImpacts } from '../domain/change';
 import { chargesForStudent } from '../domain/charges';
@@ -24,6 +24,7 @@ import { ToPayCard } from './ToPayCard';
 import { PriceChangeModal } from './PriceChangeModal';
 import { billingLessons } from '../domain/visible';
 import { StudentForm } from './StudentForm';
+import { DeleteStudentDialog } from './DeleteStudentDialog';
 import { RestoreDialog } from './RestoreDialog';
 import { staleLessons } from '../domain/restore';
 
@@ -37,6 +38,8 @@ export function StudentPage() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [restoring, setRestoring] = useState<Lesson[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
 
   const ledger = useMemo(
     () =>
@@ -143,6 +146,9 @@ export function StudentPage() {
           <Button variant="subtle" onClick={toggleArchive}>
             {student.archived ? 'Restore from archive' : 'Archive'}
           </Button>
+          <Button variant="subtle" color="red" onClick={() => setDeleting(true)}>
+            Delete
+          </Button>
         </Group>
       </Group>
       {failure && <Alert color="red">{failure}</Alert>}
@@ -211,6 +217,19 @@ export function StudentPage() {
               'Could not restore. Try again.',
               `${student.name} is back from the archive`,
             );
+          }}
+        />
+      )}
+      {deleting && (
+        <DeleteStudentDialog
+          name={student.name}
+          lessonCount={lessons.data?.length ?? 0}
+          paymentCount={payments.data?.length ?? 0}
+          onClose={() => setDeleting(false)}
+          onDelete={async () => {
+            await deleteStudent(id);
+            toast(`${student.name} deleted`);
+            void navigate('/students');
           }}
         />
       )}

@@ -25,6 +25,7 @@ import {
   stopSeries,
   type SeriesChange,
 } from '../domain/schedule';
+import { lessonWithout, seriesWithout } from '../domain/removal';
 import { applyPriceChange } from '../domain/series';
 import type { Lesson, Series } from '../domain/types';
 import { db } from '../lib/firebase';
@@ -240,4 +241,32 @@ export async function restoreStudent(studentId: string, deleteIds: string[], mov
     ...deleteIds.map((id) => ({ ref: doc(lessonsCollection, id), data: null })),
     { ref: doc(db, 'students', studentId), data: { archived: false }, merge: true },
   ]);
+}
+
+/**
+ * Removes a student completely: their payments, their lessons and series, and the
+ * profile. Group lessons stay for the other students. The profile goes last, so a
+ * failed attempt can be repeated.
+ */
+export async function deleteStudent(studentId: string): Promise<void> {
+  const [lessonDocs, seriesDocs, paymentDocs] = await Promise.all([
+    getDocs(query(lessonsCollection, where('studentIds', 'array-contains', studentId))),
+    getDocs(query(seriesCollection, where('studentIds', 'array-contains', studentId))),
+    getDocs(query(collection(db, 'payments'), where('studentId', '==', studentId))),
+  ]);
+  const operations: Operation[] = [];
+
+  for (const snapshot of lessonDocs.docs) {
+    const rest = lessonWithout(toLesson(snapshot), studentId);
+    operations.push(rest ? saveOperation(rest) : { ref: snapshot.ref, data: null });
+  }
+  for (const snapshot of seriesDocs.docs) {
+    const series = { ...(snapshot.data() as Series), id: snapshot.id };
+    const rest = seriesWithout(series, studentId);
+    operations.push({ ref: snapshot.ref, data: rest ? seriesData(rest) : null });
+  }
+  for (const snapshot of paymentDocs.docs) operations.push({ ref: snapshot.ref, data: null });
+
+  operations.push({ ref: doc(db, 'students', studentId), data: null });
+  await commit(operations);
 }

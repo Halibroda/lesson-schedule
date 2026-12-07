@@ -1,6 +1,19 @@
 .app-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* The bunny lives only in the pink theme. */
+.app-bunny {
+  display: none;
+  flex-shrink: 0;
+}
+
+:root[data-theme='pink'] .app-bunny {
+  display: inline-flex;
 }
 
 /* Top navigation on wide screens. */

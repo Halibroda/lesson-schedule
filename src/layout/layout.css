@@ -31,25 +31,28 @@
   font-weight: 700;
 }
 
-/* Round icon buttons at the right end of the header. */
+/* Icon buttons at the right end of the header, marked like the section links. */
 .app-icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  align-self: stretch;
+  width: 48px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-bottom: 3px solid transparent;
   background: transparent;
   color: var(--app-header-text);
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
-.app-icon-btn:hover,
-.app-icon-btn[data-active] {
+.app-icon-btn:hover {
   background: var(--app-header-hover);
+}
+
+.app-icon-btn[data-active] {
+  border-bottom-color: var(--app-header-text);
 }
 
 /* Bottom bar with an icon per section on phones. */

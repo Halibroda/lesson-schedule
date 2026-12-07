@@ -93,7 +93,7 @@ export function App() {
               </nav>
             )}
           </Group>
-          <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
+          <Group h="100%" wrap="nowrap" gap={0} style={{ flexShrink: 0 }}>
             <Link
               to="/settings"
               className="app-icon-btn"

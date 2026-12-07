@@ -20,6 +20,7 @@ import type { Lesson } from '../domain/types';
 import { summarize } from '../domain/summary';
 import { unpaidLessonIds } from '../domain/unpaid';
 import { calendarLessons } from '../domain/visible';
+import { scheduleName } from '../domain/display';
 import { lessonLinks } from '../domain/link';
 import { ExternalLinkIcon } from '../layout/icons';
 import { formatShortDateTime } from '../lib/format';
@@ -86,7 +87,7 @@ export function SchedulePage() {
   const names = new Map(students.data?.map((s) => [s.id, s.name]));
 
   const { events, hours } = useMemo(() => {
-    const names = new Map(students.data?.map((s) => [s.id, s.name]));
+    const names = new Map(students.data?.map((s) => [s.id, scheduleName(s.name)]));
     // Wait for students, otherwise lessons of archived ones would flash.
     const visible = students.data ? calendarLessons(lessons.data ?? [], students.data) : [];
     const conflicts = conflictingIds(visible);

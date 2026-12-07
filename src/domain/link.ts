@@ -14,3 +14,21 @@ export function webLink(raw: string | undefined): string | null {
     return null;
   }
 }
+
+/** The distinct, usable lesson links of the students in a lesson. */
+export function lessonLinks(
+  lesson: { studentIds: string[] },
+  students: { id: string; name: string; link?: string }[],
+): { name: string; url: string }[] {
+  const seen = new Set<string>();
+  const links: { name: string; url: string }[] = [];
+  for (const id of lesson.studentIds) {
+    const student = students.find((s) => s.id === id);
+    const url = webLink(student?.link);
+    if (student && url && !seen.has(url)) {
+      seen.add(url);
+      links.push({ name: student.name, url });
+    }
+  }
+  return links;
+}

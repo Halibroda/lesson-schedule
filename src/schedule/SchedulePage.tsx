@@ -20,6 +20,8 @@ import type { Lesson } from '../domain/types';
 import { summarize } from '../domain/summary';
 import { unpaidLessonIds } from '../domain/unpaid';
 import { calendarLessons } from '../domain/visible';
+import { lessonLinks } from '../domain/link';
+import { ExternalLinkIcon } from '../layout/icons';
 import { formatShortDateTime } from '../lib/format';
 import { kyivTime } from './lessonForm';
 import { LessonModal, type Target } from './LessonModal';
@@ -247,7 +249,43 @@ export function SchedulePage() {
         dateClick={({ dateStr }) =>
           setTarget({ date: dateStr.slice(0, 10), time: dateStr.slice(11, 16) || '15:00' })
         }
-        eventClick={({ event }) => setTarget({ lesson: event.extendedProps.lesson as Lesson })}
+        eventContent={(arg) => {
+          const lesson = arg.event.extendedProps.lesson as Lesson;
+          const links = lesson.status === 'planned' ? lessonLinks(lesson, students.data ?? []) : [];
+          return (
+            <>
+              <div className="fc-event-main-frame">
+                {arg.timeText && <div className="fc-event-time">{arg.timeText}</div>}
+                <div className="fc-event-title-container">
+                  <div className="fc-event-title fc-sticky">{arg.event.title}</div>
+                </div>
+              </div>
+              {links.length > 0 && (
+                <span className="lesson-links">
+                  {links.map(({ name, url }) => (
+                    <a
+                      key={url}
+                      className="lesson-link"
+                      data-lesson-link
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={links.length > 1 ? `Open link: ${name}` : 'Open lesson link'}
+                      aria-label={links.length > 1 ? `Open link: ${name}` : 'Open lesson link'}
+                    >
+                      <ExternalLinkIcon />
+                    </a>
+                  ))}
+                </span>
+              )}
+            </>
+          );
+        }}
+        eventClick={({ event, jsEvent }) => {
+          // The small link button opens the lesson itself, not the editor.
+          if ((jsEvent.target as HTMLElement).closest('[data-lesson-link]')) return;
+          setTarget({ lesson: event.extendedProps.lesson as Lesson });
+        }}
         eventChange={(arg) => void move(arg)}
       />
       {target && students.data && (

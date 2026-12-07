@@ -161,11 +161,13 @@ export function StudentPage() {
 
       <Section title="Profile">
         {student.contact && <Text>{student.contact}</Text>}
-        <OpenLinkButton link={student.link} style={{ alignSelf: 'flex-start' }} />
         <Text size="sm" c="dimmed">
           {money(priceFor(student.pricing))} per lesson, {student.defaultDurationMin} min
         </Text>
         {student.note && <Text style={{ whiteSpace: 'pre-wrap' }}>{student.note}</Text>}
+        <Group justify="flex-end">
+          <OpenLinkButton link={student.link} />
+        </Group>
       </Section>
 
       {!ledger ? (
@@ -184,7 +186,6 @@ export function StudentPage() {
             lessons={billingLessons(lessons.data!, student)}
             ledger={ledger}
             money={money}
-            link={student.link}
             onCancel={askCancel}
           />
 

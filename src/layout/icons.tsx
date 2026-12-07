@@ -53,3 +53,22 @@ export const SettingsIcon = () => (
     <circle cx="12" cy="12" r="3" />
   </Icon>
 );
+
+export function ExternalLinkIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+      <path d="M11 13 20 4M14 4h6v6" />
+    </svg>
+  );
+}

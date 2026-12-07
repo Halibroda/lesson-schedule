@@ -124,3 +124,39 @@
 .fc .fc-list-event.lesson-unpaid .fc-list-event-title::after {
   animation: pop-in 0.3s ease-out;
 }
+
+/* A small button in the corner of a planned lesson that opens its link. */
+.fc .fc-event {
+  position: relative;
+}
+
+.lesson-links {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: flex;
+  gap: 2px;
+}
+
+.lesson-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.lesson-link:hover {
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+
+/* In the list view the button sits after the title instead of in a corner. */
+.fc-list-event .lesson-links {
+  position: static;
+  display: inline-flex;
+  margin-left: 8px;
+  vertical-align: middle;
+}

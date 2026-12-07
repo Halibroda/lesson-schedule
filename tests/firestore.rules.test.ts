@@ -125,16 +125,40 @@ describe('value checks', () => {
 });
 
 describe('allowedUsers', () => {
-  it('allows reading only your own entry', async () => {
+  const entry = (by = TEACHER) => ({ addedBy: by, addedAt: Timestamp.now() });
+  const NEW = 'new@example.com';
+
+  it('lets a listed user read the list and a stranger only their own entry', async () => {
     await assertSucceeds(getDoc(doc(as(TEACHER), 'allowedUsers', TEACHER)));
+    await assertSucceeds(getDocs(collection(as(TEACHER), 'allowedUsers')));
     await assertSucceeds(getDoc(doc(as(STRANGER), 'allowedUsers', STRANGER)));
     await assertFails(getDoc(doc(as(STRANGER), 'allowedUsers', TEACHER)));
-    await assertFails(getDocs(collection(as(TEACHER), 'allowedUsers')));
+    await assertFails(getDocs(collection(as(STRANGER), 'allowedUsers')));
   });
 
-  it('does not allow changing the list from the app', async () => {
-    await assertFails(setDoc(doc(as(STRANGER), 'allowedUsers', STRANGER), {}));
+  it('lets a listed user add a lowercase email with the record of who added it', async () => {
+    await assertSucceeds(setDoc(doc(as(TEACHER), 'allowedUsers', NEW), entry()));
+    await assertFails(setDoc(doc(as(TEACHER), 'allowedUsers', 'New@Example.com'), entry()));
+    await assertFails(setDoc(doc(as(TEACHER), 'allowedUsers', 'not-an-email'), entry()));
+    await assertFails(setDoc(doc(as(TEACHER), 'allowedUsers', NEW), { addedBy: STRANGER, addedAt: Timestamp.now() }));
+    await assertFails(setDoc(doc(as(TEACHER), 'allowedUsers', NEW), { ...entry(), admin: true }));
+  });
+
+  it('does not let a stranger or an unverified user change the list', async () => {
+    await assertFails(setDoc(doc(as(STRANGER), 'allowedUsers', STRANGER), entry(STRANGER)));
+    await assertFails(setDoc(doc(as(TEACHER, false), 'allowedUsers', NEW), entry()));
+    await assertFails(deleteDoc(doc(as(STRANGER), 'allowedUsers', TEACHER)));
+  });
+
+  it('lets a listed user remove others but not themselves', async () => {
+    await assertSucceeds(setDoc(doc(as(TEACHER), 'allowedUsers', NEW), entry()));
+    await assertSucceeds(deleteDoc(doc(as(TEACHER), 'allowedUsers', NEW)));
     await assertFails(deleteDoc(doc(as(TEACHER), 'allowedUsers', TEACHER)));
+  });
+
+  it('does not allow editing an entry', async () => {
+    await assertSucceeds(setDoc(doc(as(TEACHER), 'allowedUsers', NEW), entry()));
+    await assertFails(setDoc(doc(as(TEACHER), 'allowedUsers', NEW), entry()));
   });
 
   it('keeps other collections closed even to a listed user', async () => {

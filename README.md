@@ -30,7 +30,7 @@ npm run allow -- teacher@example.com
 
 In the emulator sign-in window, create a test account with the same email.
 
-In a real project the `allowedUsers/<lowercase email>` document is created by hand in the Firebase console.
+In a real project the first `allowedUsers/<lowercase email>` document is created by hand in the Firebase console. After that, anyone on the list can add or remove other emails on the Settings page (but not their own).
 
 Made-up students, lessons and payments for the emulator:
 

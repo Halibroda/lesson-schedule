@@ -1,14 +1,13 @@
-import { AppShell, Box, Button, Group, Loader } from '@mantine/core';
+import { AppShell, Button, Group, Loader } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { extendAllSeries } from './data/lessons';
-import { CalculatorIcon, CalendarIcon, StudentsIcon } from './layout/icons';
+import { CalculatorIcon, CalendarIcon, SettingsIcon, StudentsIcon } from './layout/icons';
 import './layout/layout.css';
 import { useSummary } from './layout/useNav';
 import { auth } from './lib/firebase';
-import { ThemeSwitch } from './theme/ThemeSwitch';
 
 // Sections are loaded separately to make the first load faster.
 const SchedulePage = lazy(() =>
@@ -24,10 +23,15 @@ const CalculatorPage = lazy(() =>
   import('./calculator/CalculatorPage').then((m) => ({ default: m.CalculatorPage })),
 );
 
+const SettingsPage = lazy(() =>
+  import('./settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+
 const sections: { path: string; label: string; icon: ReactNode }[] = [
   { path: '/schedule', label: 'Schedule', icon: <CalendarIcon /> },
   { path: '/students', label: 'Students', icon: <StudentsIcon /> },
   { path: '/calculator', label: 'Calculator', icon: <CalculatorIcon /> },
+  { path: '/settings', label: 'Settings', icon: <SettingsIcon /> },
 ];
 
 export function App() {
@@ -91,13 +95,6 @@ export function App() {
             )}
           </Group>
           <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
-            {phone ? (
-              <ThemeSwitch compact />
-            ) : (
-              <Box w={150}>
-                <ThemeSwitch />
-              </Box>
-            )}
             <Button variant="subtle" onClick={() => signOut(auth)}>
               Sign out
             </Button>
@@ -132,6 +129,7 @@ export function App() {
               <Route path="/students" element={<StudentsPage />} />
               <Route path="/students/:id" element={<StudentPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/schedule" replace />} />
             </Routes>
           </div>

@@ -76,11 +76,20 @@ service cloud.firestore {
         && data().createdAt is timestamp;
     }
 
-    // The access list is edited only in the Firebase console.
-    // Everyone can see only their own entry.
+    // The access list. Anyone on it can see it, add an email and remove another one,
+    // but not their own entry, so the list can never be left without access.
+    // Entries are lowercase emails; the creator and the time are recorded.
     match /allowedUsers/{email} {
       allow get: if verified() && request.auth.token.email == email;
-      allow list, write: if false;
+      allow get, list: if allowed();
+      allow create: if allowed()
+        && email == email.lower()
+        && email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && data().keys().hasOnly(['addedBy', 'addedAt'])
+        && data().addedBy == request.auth.token.email
+        && data().addedAt is timestamp;
+      allow delete: if allowed() && request.auth.token.email != email;
+      allow update: if false;
     }
 
     match /students/{id} {

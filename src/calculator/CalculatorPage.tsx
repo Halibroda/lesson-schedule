@@ -1,9 +1,8 @@
-import { Alert, Anchor, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Section } from '../components/Section';
 import { PeriodPicker } from '../components/PeriodPicker';
-import { downloadBackup } from '../data/backup';
 import { useAllMoney } from '../data/money';
 import { useStudents } from '../data/students';
 import { chargesForStudent } from '../domain/charges';
@@ -54,7 +53,6 @@ export function CalculatorPage() {
           <Skeleton h={260} aria-label="Loading" />
         ))}
 
-      <Backup />
     </Stack>
   );
 }
@@ -154,36 +152,5 @@ function Total({ label, value }: { label: string; value: number }) {
       </Text>
       <Text fw={700}>{formatMoney(value)}</Text>
     </Paper>
-  );
-}
-
-function Backup() {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function download() {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await downloadBackup();
-    } catch (error) {
-      console.error(error);
-      setFailed(true);
-    }
-    setBusy(false);
-  }
-
-  return (
-    <Section title="Backup">
-      <Stack gap="xs">
-        <Text size="sm" c="dimmed">
-          All students, lessons and payments in one file. Keep it somewhere safe.
-        </Text>
-        <Button variant="default" onClick={download} loading={busy} w="fit-content">
-          Export to JSON
-        </Button>
-        {failed && <Alert color="red">Could not create a backup. Check your connection.</Alert>}
-      </Stack>
-    </Section>
   );
 }

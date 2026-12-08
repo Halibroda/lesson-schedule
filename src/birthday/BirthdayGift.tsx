@@ -8,7 +8,7 @@ const base = import.meta.env.BASE_URL;
 // The wishes live here, so the text is easy to change.
 const TITLE = 'Happy Birthday dear Teacher!';
 const WISHES = [
-  'We wish you to feel yourself better and hope that this app help you with that. Wish you happiness, joy, delight, gladness, cheerfulness, contentment.',
+  'We wish you to feel yourself better and hope that this app help you with that. Wish you happiness, joy, delight, gladness, cheerfulness and contentment.',
   'Besides other things, we wish you success with MAP. What you’re planning to do is a great goal that will help many people and perhaps not just people. We’re sure you’ll succeed, and we’re keeping our fingers crossed that everything works out.',
   'You’re the best English teacher and we want you to keep being that incredible.',
 ];

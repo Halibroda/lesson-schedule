@@ -3,6 +3,8 @@ import { useMediaQuery } from '@mantine/hooks';
 import { signOut } from 'firebase/auth';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BirthdayGift } from './birthday/BirthdayGift';
+import { showBirthday } from './birthday/birthday';
 import { extendAllSeries } from './data/lessons';
 import { CalculatorIcon, CalendarIcon, SettingsIcon, SignOutIcon, StudentsIcon } from './layout/icons';
 import './layout/layout.css';
@@ -37,6 +39,7 @@ export function App() {
   const { pathname } = useLocation();
   const phone = useMediaQuery('(max-width: 61.99em)', false, { getInitialValueInEffect: false });
   const summary = useSummary();
+  const birthday = showBirthday();
   // Red counters: lessons waiting to be marked and students who owe.
   const counts: Record<string, number> = {
     '/schedule': summary?.unmarked ?? 0,
@@ -64,6 +67,13 @@ export function App() {
         {counts[path]}
       </span>
     ) : null;
+
+  // The birthday photos are drawn by CSS while this attribute is on <html>.
+  useEffect(() => {
+    if (!birthday) return;
+    document.documentElement.setAttribute('data-birthday', '');
+    return () => document.documentElement.removeAttribute('data-birthday');
+  }, [birthday]);
 
   // When the app opens, generate upcoming lessons for series.
   useEffect(() => {
@@ -94,6 +104,7 @@ export function App() {
             )}
           </Group>
           <Group h="100%" wrap="nowrap" gap={0} style={{ flexShrink: 0 }}>
+            {birthday && <BirthdayGift />}
             <Link
               to="/settings"
               className="app-icon-btn"

@@ -72,3 +72,11 @@ export function ExternalLinkIcon() {
     </svg>
   );
 }
+
+export const GiftIcon = () => (
+  <Icon>
+    <rect x="3.5" y="9" width="17" height="4" rx="1" />
+    <path d="M5 13v7h14v-7M12 9v11" />
+    <path d="M12 9c-1.5-4.5-6-4-5 -1.5C7.7 9 12 9 12 9zM12 9c1.5-4.5 6-4 5-1.5C16.3 9 12 9 12 9z" />
+  </Icon>
+);

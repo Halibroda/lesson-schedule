@@ -1,0 +1,168 @@
+/* Everything here applies only while <html data-birthday> is set. */
+
+/* The rainbow gift button: a shimmering rainbow disc with a white gift on it. */
+.gift-btn {
+  position: relative;
+  color: #fff;
+}
+
+.gift-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -19px 0 0 -18px;
+  border-radius: 50%;
+  background: linear-gradient(120deg, #ff3b3b, #ff9f1a, #ffe14d, #3ddc84, #2fb6ff, #8a5cff, #ff3bd4, #ff3b3b);
+  background-size: 300% 100%;
+  box-shadow: 0 0 12px 2px rgba(255, 120, 200, 0.7);
+  animation: gift-shimmer 3s linear infinite, gift-glow 1.8s ease-in-out infinite;
+}
+
+.gift-btn svg {
+  position: relative;
+  animation: gift-bounce 2.4s ease-in-out infinite;
+}
+
+.gift-btn:hover {
+  background: transparent;
+}
+
+@keyframes gift-shimmer {
+  to { background-position: 300% 0; }
+}
+
+@keyframes gift-glow {
+  50% { box-shadow: 0 0 18px 5px rgba(120, 180, 255, 0.85); }
+}
+
+@keyframes gift-bounce {
+  0%, 70%, 100% { transform: translateY(0) rotate(0); }
+  78% { transform: translateY(-4px) rotate(-8deg); }
+  86% { transform: translateY(0) rotate(7deg); }
+  93% { transform: translateY(-2px) rotate(-3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-btn::before { animation-duration: 8s, 0s; }
+  .gift-btn svg { animation: none; }
+}
+
+/* The photo behind every day of the week, faded so lessons stay readable. */
+:root[data-birthday] {
+  --birthday-photo: url('/birthday/guy.png');
+  --birthday-fade: color-mix(in srgb, var(--mantine-color-body) 80%, transparent);
+}
+
+:root[data-birthday] .fc .fc-timegrid-col,
+:root[data-birthday] .fc .fc-daygrid-day {
+  background-image: linear-gradient(var(--birthday-fade), var(--birthday-fade)), var(--birthday-photo);
+  background-size: auto, cover;
+  background-position: center, 55% 10%;
+  background-repeat: no-repeat;
+}
+
+:root[data-birthday] .fc .fc-day-today {
+  background-color: color-mix(in srgb, var(--app-active-bg) 40%, transparent);
+}
+
+/* The photo on a student's card. */
+:root[data-birthday] .student-tile {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--app-surface-bg) 86%, transparent), color-mix(in srgb, var(--app-surface-bg) 86%, transparent)),
+    var(--birthday-photo);
+  background-size: auto, cover;
+  background-position: center, 55% 12%;
+  background-repeat: no-repeat;
+}
+
+/* The greeting window. */
+.bday-modal {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #2a0f24;
+}
+
+.bday-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.bday-body {
+  padding: 0;
+}
+
+.bday-close {
+  margin: 10px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.bday-stage {
+  position: relative;
+  min-height: min(560px, 82vh);
+  display: flex;
+  align-items: flex-end;
+  background:
+    radial-gradient(circle at 20% 20%, #ff5fa2 0, transparent 45%),
+    radial-gradient(circle at 80% 30%, #7a5cff 0, transparent 50%),
+    radial-gradient(circle at 50% 100%, #ffb454 0, transparent 55%),
+    #3b1233;
+}
+
+.bday-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bday-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(20, 5, 20, 0.82) 15%, rgba(20, 5, 20, 0.25) 70%, rgba(20, 5, 20, 0.1));
+}
+
+.bday-content {
+  position: relative;
+  z-index: 2;
+  padding: 28px 28px 24px;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.bday-content p {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.bday-title {
+  margin: 0 0 14px;
+  font-size: 2rem;
+  background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #c77dff, #ff6b6b);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: bday-title 4s linear infinite;
+}
+
+@keyframes bday-title {
+  to { background-position: 200% 0; }
+}
+
+.bday-sign {
+  margin-top: 16px;
+  font-weight: 700;
+  text-align: right;
+}

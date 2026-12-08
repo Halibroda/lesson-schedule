@@ -53,7 +53,7 @@
 /* The photo behind every day of the week, faded so lessons stay readable. */
 :root[data-birthday] {
   --birthday-photo: url('/birthday/guy.png');
-  --birthday-fade: color-mix(in srgb, var(--mantine-color-body) 80%, transparent);
+  --birthday-fade: color-mix(in srgb, var(--mantine-color-body) 52%, transparent);
 }
 
 :root[data-birthday] .fc .fc-timegrid-col,
@@ -71,7 +71,7 @@
 /* The photo on a student's card. */
 :root[data-birthday] .student-tile {
   background-image:
-    linear-gradient(color-mix(in srgb, var(--app-surface-bg) 86%, transparent), color-mix(in srgb, var(--app-surface-bg) 86%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--app-surface-bg) 62%, transparent), color-mix(in srgb, var(--app-surface-bg) 62%, transparent)),
     var(--birthday-photo);
   background-size: auto, cover;
   background-position: center, 55% 12%;

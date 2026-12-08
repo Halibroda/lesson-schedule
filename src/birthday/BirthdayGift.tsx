@@ -6,14 +6,13 @@ import './birthday.css';
 const base = import.meta.env.BASE_URL;
 
 // The wishes live here, so the text is easy to change.
-const TITLE = 'З Днем народження!';
+const TITLE = 'Happy Birthday dear Teacher!';
 const WISHES = [
-  'Бажаємо Вам щастя, здоров’я та багато радісних моментів.',
-  'Нехай кожен урок приносить задоволення, а учні — лише гордість і добрі новини.',
-  'Нехай мрії збуваються, натхнення не закінчується, а поруч завжди будуть найближчі люди.',
-  'Дякуємо, що Ви вчите нас не лише англійської, а й упевненості.',
+  'We wish you to feel yourself better and hope that this app help you with that. Wish you happiness, joy, delight, gladness, cheerfulness, contentment.',
+  'Besides other things, we wish you success with MAP. What you’re planning to do is a great goal that will help many people and perhaps not just people. We’re sure you’ll succeed, and we’re keeping our fingers crossed that everything works out.',
+  'You’re the best English teacher and we want you to keep being that incredible.',
 ];
-const SIGNATURE = 'Ваші учні';
+const SIGNATURE = 'Sasha and Tolia';
 
 // React does not write the muted attribute, and Safari refuses to autoplay without it.
 function startMuted(video: HTMLVideoElement | null) {

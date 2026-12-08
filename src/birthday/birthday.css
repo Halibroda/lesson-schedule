@@ -141,13 +141,13 @@
 
 .bday-content p {
   margin: 0 0 10px;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   line-height: 1.45;
 }
 
 .bday-title {
   margin: 0 0 14px;
-  font-size: 2rem;
+  font-size: 1.7rem;
   background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #c77dff, #ff6b6b);
   background-size: 200% 100%;
   -webkit-background-clip: text;

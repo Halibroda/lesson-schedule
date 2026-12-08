@@ -10,12 +10,7 @@ export function isBirthday(now: Date = new Date()): boolean {
   return day.month === MONTH && day.day === DAY;
 }
 
-/**
- * The teacher's build (--mode teacher) shows the greeting only on the day itself.
- * Every other build (dev and the developer's own site) shows it any day, for testing.
- * Add ?birthday=off to hide it there.
- */
+/** The greeting is shown on the birthday only, in every build. */
 export function showBirthday(now: Date = new Date()): boolean {
-  if (import.meta.env.MODE === 'teacher') return isBirthday(now);
-  return new URLSearchParams(window.location.search).get('birthday') !== 'off';
+  return isBirthday(now);
 }

@@ -14,8 +14,8 @@ export function RemindersPage() {
   const copy = useCopyReminder();
 
   async function remind(row: ReminderRow) {
-    if (!row.chatLink) return;
-    send(row.chatLink, row.time);
+    if (row.chatLink) send(row.chatLink, row.time);
+    else copy(row.time);
     try {
       await markSent(row);
     } catch (error) {
@@ -33,8 +33,8 @@ export function RemindersPage() {
     }
   }
 
-  const withChat = rows?.filter((r) => r.chatLink) ?? [];
-  const sentCount = withChat.filter((r) => r.sent).length;
+  const total = rows?.length ?? 0;
+  const sentCount = rows?.filter((r) => r.sent).length ?? 0;
   const next = rows ? pendingReminders(rows)[0] : undefined;
 
   return (
@@ -43,9 +43,9 @@ export function RemindersPage() {
       <Section
         title={`Today, ${formatDate(today)}`}
         right={
-          rows && withChat.length > 0 ? (
+          rows && total > 0 ? (
             <Text size="sm" c="dimmed">
-              {sentCount} of {withChat.length} sent
+              {sentCount} of {total} sent
             </Text>
           ) : undefined
         }
@@ -56,13 +56,13 @@ export function RemindersPage() {
           <Text c="dimmed">No lessons planned for today.</Text>
         ) : (
           <Stack gap="xs">
-            <Progress value={withChat.length ? (sentCount / withChat.length) * 100 : 0} color="green" size="xs" />
+            <Progress value={(sentCount / total) * 100} color="green" size="xs" />
             {next ? (
               <Button onClick={() => void remind(next)}>
                 Send next reminder: {next.name}, {next.time}
               </Button>
             ) : (
-              withChat.length > 0 && <Alert color="green">All reminders are sent.</Alert>
+              <Alert color="green">All reminders are sent.</Alert>
             )}
             {rows.map((row) => (
               <Group
@@ -80,16 +80,7 @@ export function RemindersPage() {
                     {row.name}
                   </Text>
                 </Group>
-                {!row.chatLink ? (
-                  <Group gap="xs" wrap="nowrap">
-                    <Text size="sm" c="dimmed">
-                      No chat link
-                    </Text>
-                    <Button variant="light" size="compact-sm" onClick={() => copy(row.time)}>
-                      Copy message
-                    </Button>
-                  </Group>
-                ) : row.sent ? (
+                {row.sent ? (
                   <Group gap="xs" wrap="nowrap">
                     <Text size="sm" c="green">
                       Sent
@@ -99,15 +90,22 @@ export function RemindersPage() {
                     </Button>
                   </Group>
                 ) : (
-                  <Button variant="light" size="compact-sm" onClick={() => void remind(row)}>
-                    Remind
-                  </Button>
+                  <Group gap="xs" wrap="nowrap">
+                    {!row.chatLink && (
+                      <Text size="sm" c="dimmed">
+                        No chat link
+                      </Text>
+                    )}
+                    <Button variant="light" size="compact-sm" onClick={() => void remind(row)}>
+                      {row.chatLink ? 'Remind' : 'Copy message'}
+                    </Button>
+                  </Group>
                 )}
               </Group>
             ))}
             <Text size="xs" c="dimmed">
-              The button copies the message and opens the student's chat. Add the chat link in the
-              student's profile.
+              The button copies the message and opens the student's chat. Without a chat link it
+              only copies the message. Either way the student is marked as sent.
             </Text>
           </Stack>
         )}

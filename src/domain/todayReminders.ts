@@ -53,6 +53,5 @@ export function todayReminders(
   );
 }
 
-/** Rows that still need a message: they have a chat and nothing was sent. */
-export const pendingReminders = (rows: ReminderRow[]) =>
-  rows.filter((row) => row.chatLink && !row.sent);
+/** Rows whose message is not sent yet, with or without a chat. */
+export const pendingReminders = (rows: ReminderRow[]) => rows.filter((row) => !row.sent);

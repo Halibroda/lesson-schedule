@@ -38,7 +38,7 @@ describe('todayReminders', () => {
     expect(rows.map((r) => r.sent)).toEqual([true, false, false]);
     expect(rows[2]!.chatLink).toBeNull();
   });
-  it('pending needs a chat and no sent mark', () => {
-    expect(pendingReminders(rows).map((r) => r.name)).toEqual(['Anna']);
+  it('pending is everything not marked sent, chat or not', () => {
+    expect(pendingReminders(rows).map((r) => r.name)).toEqual(['Anna', 'Boris']);
   });
 });

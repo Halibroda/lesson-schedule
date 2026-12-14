@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Stack, Text, Textarea, TextInput } from '@mantine/core';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Section } from '../components/Section';
 import { saveReminderSettings, useReminderSettings } from '../data/reminder';
 import {
@@ -11,6 +11,12 @@ import {
   TIME_SPOT,
 } from '../domain/reminder';
 import { toast } from '../lib/toast';
+
+/** 08:00, 08:30 ... 21:30, then again. */
+function previewTime(tick: number): string {
+  const slot = tick % 28;
+  return `${String(8 + Math.floor(slot / 2)).padStart(2, '0')}:${slot % 2 ? '30' : '00'}`;
+}
 
 /** A repeatable random sequence, so the preview only changes when asked to. */
 function seeded(seed: number): () => number {
@@ -32,11 +38,16 @@ export function ReminderSection() {
   const emojis = draftEmojis ?? saved.emojis.join(' ');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [sample, setSample] = useState(1);
+  // The preview changes every second: the time walks through the half hours, the emoji are redrawn.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const area = useRef<HTMLTextAreaElement>(null);
 
   const pool = parseEmojis(emojis);
-  const preview = buildReminder({ template, emojis: pool }, '19:10', seeded(sample));
+  const preview = buildReminder({ template, emojis: pool }, previewTime(tick), seeded(tick + 1));
   const changed = template !== saved.template || pool.join(' ') !== saved.emojis.join(' ');
 
   /** Puts a spot or an emoji where the cursor is, or at the end. */
@@ -67,11 +78,6 @@ export function ReminderSection() {
   return (
     <Section title="Lesson reminder">
       <Stack gap="xs">
-        <Text size="sm" c="dimmed">
-          The message you send to a student before a lesson. {TIME_SPOT} becomes the lesson time.
-          Every {EMOJI_SPOT} becomes a random emoji from the list below, so put it anywhere you
-          like, as many times as you like. Emoji typed directly stay as they are.
-        </Text>
         <Textarea
           ref={area}
           label="Message"
@@ -101,10 +107,7 @@ export function ReminderSection() {
         <Alert color="gray" p="xs" style={{ whiteSpace: 'pre-wrap' }}>
           {preview || ' '}
         </Alert>
-        <Group justify="space-between">
-          <Button variant="default" size="compact-sm" onClick={() => setSample((n) => n + 1)}>
-            Shuffle preview
-          </Button>
+        <Group justify="flex-end">
           <Group gap="xs">
             <Button
               variant="default"

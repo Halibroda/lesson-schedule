@@ -103,10 +103,6 @@ export function RemindersPage() {
                 )}
               </Group>
             ))}
-            <Text size="xs" c="dimmed">
-              The button copies the message and opens the student's chat. Without a chat link it
-              only copies the message. Either way the student is marked as sent.
-            </Text>
           </Stack>
         )}
       </Section>

@@ -14,3 +14,14 @@ export function useSendReminder() {
     );
   };
 }
+
+/** Returns a function that only copies the reminder for a lesson time, for students without a chat. */
+export function useCopyReminder() {
+  const settings = useReminderSettings();
+  return (time: string) => {
+    navigator.clipboard.writeText(buildReminder(settings, time)).then(
+      () => toast('Message copied.'),
+      () => toastError('Could not copy the message.'),
+    );
+  };
+}

@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Loader, Progress, Stack, Text, Title } from '@mantine/core';
-import { useSendReminder } from '../components/useSendReminder';
+import { useCopyReminder, useSendReminder } from '../components/useSendReminder';
 import { Section } from '../components/Section';
 import { markSent, unmarkSent } from '../data/remindersSent';
 import { useTodayReminders } from '../data/useTodayReminders';
@@ -11,6 +11,7 @@ import { ReminderSection } from '../settings/ReminderSection';
 export function RemindersPage() {
   const { today, rows } = useTodayReminders();
   const send = useSendReminder();
+  const copy = useCopyReminder();
 
   async function remind(row: ReminderRow) {
     if (!row.chatLink) return;
@@ -80,9 +81,14 @@ export function RemindersPage() {
                   </Text>
                 </Group>
                 {!row.chatLink ? (
-                  <Text size="sm" c="dimmed">
-                    No chat link
-                  </Text>
+                  <Group gap="xs" wrap="nowrap">
+                    <Text size="sm" c="dimmed">
+                      No chat link
+                    </Text>
+                    <Button variant="light" size="compact-sm" onClick={() => copy(row.time)}>
+                      Copy message
+                    </Button>
+                  </Group>
                 ) : row.sent ? (
                   <Group gap="xs" wrap="nowrap">
                     <Text size="sm" c="green">

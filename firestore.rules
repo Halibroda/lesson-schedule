@@ -108,6 +108,17 @@ service cloud.firestore {
         && data().emojis is list && data().emojis.size() <= 50;
     }
 
+    // Which lesson reminders were sent today: one record per day, lesson and student.
+    match /remindersSent/{id} {
+      allow read, delete: if allowed();
+      allow create, update: if allowed()
+        && data().keys().hasOnly(['date', 'lessonId', 'studentId', 'sentAt'])
+        && data().date is string
+        && data().lessonId is string
+        && data().studentId is string
+        && data().sentAt is timestamp;
+    }
+
     match /series/{id} {
       allow read, delete: if allowed();
       allow create, update: if allowed() && validSeries();

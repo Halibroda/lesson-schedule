@@ -6,7 +6,9 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BirthdayGift } from './birthday/BirthdayGift';
 import { showBirthday } from './birthday/birthday';
 import { extendAllSeries } from './data/lessons';
-import { CalculatorIcon, CalendarIcon, SettingsIcon, SignOutIcon, StudentsIcon } from './layout/icons';
+import { useTodayReminders } from './data/useTodayReminders';
+import { pendingReminders } from './domain/todayReminders';
+import { BellIcon, CalculatorIcon, CalendarIcon, SettingsIcon, SignOutIcon, StudentsIcon } from './layout/icons';
 import './layout/layout.css';
 import { useSummary } from './layout/useNav';
 import { auth } from './lib/firebase';
@@ -25,6 +27,10 @@ const CalculatorPage = lazy(() =>
   import('./calculator/CalculatorPage').then((m) => ({ default: m.CalculatorPage })),
 );
 
+const RemindersPage = lazy(() =>
+  import('./reminders/RemindersPage').then((m) => ({ default: m.RemindersPage })),
+);
+
 const SettingsPage = lazy(() =>
   import('./settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -32,6 +38,7 @@ const SettingsPage = lazy(() =>
 const sections: { path: string; label: string; icon: ReactNode }[] = [
   { path: '/schedule', label: 'Schedule', icon: <CalendarIcon /> },
   { path: '/students', label: 'Students', icon: <StudentsIcon /> },
+  { path: '/reminders', label: 'Reminders', icon: <BellIcon /> },
   { path: '/calculator', label: 'Calculator', icon: <CalculatorIcon /> },
 ];
 
@@ -39,15 +46,18 @@ export function App() {
   const { pathname } = useLocation();
   const phone = useMediaQuery('(max-width: 61.99em)', false, { getInitialValueInEffect: false });
   const summary = useSummary();
+  const reminders = useTodayReminders();
   const birthday = showBirthday();
   // Red counters: lessons waiting to be marked and students who owe.
   const counts: Record<string, number> = {
     '/schedule': summary?.unmarked ?? 0,
     '/students': summary?.debtors ?? 0,
+    '/reminders': reminders.rows ? pendingReminders(reminders.rows).length : 0,
   };
   const hints: Record<string, string> = {
     '/schedule': 'lessons to mark',
     '/students': 'students owe',
+    '/reminders': 'reminders to send',
   };
   const link = (section: (typeof sections)[number], className: string, content: ReactNode) => (
     <Link
@@ -153,6 +163,7 @@ export function App() {
               <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/students" element={<StudentsPage />} />
               <Route path="/students/:id" element={<StudentPage />} />
+              <Route path="/reminders" element={<RemindersPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/schedule" replace />} />

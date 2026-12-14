@@ -1,8 +1,6 @@
 import { Button, type ButtonProps } from '@mantine/core';
-import { useReminderSettings } from '../data/reminder';
 import { webLink } from '../domain/link';
-import { buildReminder } from '../domain/reminder';
-import { toast, toastError } from '../lib/toast';
+import { useSendReminder } from './useSendReminder';
 
 interface Props extends Omit<ButtonProps, 'onClick'> {
   /** The student's chat link. Renders nothing without a usable one. */
@@ -10,25 +8,25 @@ interface Props extends Omit<ButtonProps, 'onClick'> {
   /** HH:mm of the lesson. */
   time: string;
   label?: string;
+  /** Called after the message is copied and the chat is opened. */
+  onSent?: () => void;
 }
 
 /** Copies the reminder message and opens the student's chat, where it is pasted and sent. */
-export function ReminderButton({ chatLink, time, label = 'Remind', ...rest }: Props) {
-  const settings = useReminderSettings();
+export function ReminderButton({ chatLink, time, label = 'Remind', onSent, ...rest }: Props) {
+  const send = useSendReminder();
   const url = webLink(chatLink);
   if (!url) return null;
-
-  function send() {
-    const text = buildReminder(settings, time);
-    window.open(url!, '_blank', 'noopener,noreferrer');
-    navigator.clipboard.writeText(text).then(
-      () => toast('Message copied. Paste it into the chat.'),
-      () => toastError('Could not copy the message.'),
-    );
-  }
-
   return (
-    <Button variant="light" size="compact-sm" {...rest} onClick={send}>
+    <Button
+      variant="light"
+      size="compact-sm"
+      {...rest}
+      onClick={() => {
+        send(url, time);
+        onSent?.();
+      }}
+    >
       {label}
     </Button>
   );

@@ -124,6 +124,17 @@ describe('reminder settings', () => {
   });
 });
 
+describe('reminders sent', () => {
+  const sent = { date: '2026-12-14', lessonId: 'l1', studentId: 's1', sentAt: Timestamp.now() };
+  it('lets the teacher mark and unmark, and nobody else', async () => {
+    const ref = doc(as(TEACHER), 'remindersSent', 'x');
+    await assertSucceeds(setDoc(ref, sent));
+    await assertSucceeds(deleteDoc(ref));
+    await assertFails(setDoc(doc(as(STRANGER), 'remindersSent', 'x'), sent));
+    await assertFails(setDoc(ref, { ...sent, extra: 1 }));
+  });
+});
+
 describe('value checks', () => {
   it.each([
     ['students', { ...student, name: '' }],

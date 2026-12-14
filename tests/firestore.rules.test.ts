@@ -111,10 +111,24 @@ describe.each(Object.entries(valid))('collection %s', (name, data) => {
   });
 });
 
+describe('reminder settings', () => {
+  const reminder = { template: 'Hello {emoji}', emojis: ['✌️'] };
+  it('lets the teacher save and read it', async () => {
+    await assertSucceeds(setDoc(doc(as(TEACHER), 'settings', 'reminder'), reminder));
+    await assertSucceeds(getDoc(doc(as(TEACHER), 'settings', 'reminder')));
+  });
+  it('refuses a stranger and bad values', async () => {
+    await assertFails(setDoc(doc(as(STRANGER), 'settings', 'reminder'), reminder));
+    await assertFails(setDoc(doc(as(TEACHER), 'settings', 'reminder'), { ...reminder, emojis: 'x' }));
+    await assertFails(setDoc(doc(as(TEACHER), 'settings', 'other'), reminder));
+  });
+});
+
 describe('value checks', () => {
   it.each([
     ['students', { ...student, name: '' }],
     ['students', { ...student, link: 5 }],
+    ['students', { ...student, chatLink: 5 }],
     ['students', { ...student, pricing: { type: 'perLesson', amountMinor: 1.5 } }],
     ['series', { ...series, weekday: 8 }],
     ['lessons', { ...lesson, status: 'paid' }],

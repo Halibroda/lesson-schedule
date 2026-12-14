@@ -7,7 +7,7 @@ import { useQueryData } from './useQueryData';
 
 export type StudentInput = Pick<
   Student,
-  'name' | 'contact' | 'link' | 'note' | 'pricing' | 'defaultDurationMin'
+  'name' | 'contact' | 'link' | 'chatLink' | 'note' | 'pricing' | 'defaultDurationMin'
 >;
 
 const studentsCollection = collection(db, 'students');

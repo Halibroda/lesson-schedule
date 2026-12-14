@@ -1,4 +1,5 @@
 import { OpenLinkButton } from '../components/OpenLinkButton';
+import { ReminderButton } from '../components/ReminderButton';
 import { DateField, TimeField } from '../components/DateTimeFields';
 import {
   Alert,
@@ -34,6 +35,7 @@ import { cancelLesson, markDone } from '../domain/charges';
 import { kyivDate, kyivDateTime } from '../domain/dates';
 import { generateLessons } from '../domain/series';
 import { formatMoney } from '../domain/money';
+import { lessonTime } from '../domain/reminder';
 import { newPayment, payNow } from '../domain/payNow';
 import { toast } from '../lib/toast';
 import type { Lesson, Student } from '../domain/types';
@@ -331,6 +333,14 @@ export function LessonModal({ target, students, onClose }: Props) {
                 key={id}
                 link={students.find((s) => s.id === id)?.link}
                 label={lesson.studentIds.length > 1 ? `Open link: ${nameOf(id)}` : 'Open lesson link'}
+              />
+            ))}
+            {lesson.studentIds.map((id) => (
+              <ReminderButton
+                key={`remind-${id}`}
+                chatLink={students.find((s) => s.id === id)?.chatLink}
+                time={lessonTime(lesson.startAt)}
+                label={lesson.studentIds.length > 1 ? `Remind: ${nameOf(id)}` : 'Send reminder'}
               />
             ))}
           </Group>

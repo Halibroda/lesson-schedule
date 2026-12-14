@@ -55,6 +55,8 @@ export interface Student {
   contact: string;
   /** Where lessons are held, for example a video call address. Optional. */
   link?: string;
+  /** A chat (social network) address where lesson reminders are sent. Optional. */
+  chatLink?: string;
   note: string;
   currency: Currency;
   pricing: Pricing;

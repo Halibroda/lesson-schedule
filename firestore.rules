@@ -23,11 +23,12 @@ service cloud.firestore {
     }
 
     function validStudent() {
-      return data().keys().hasOnly(['name', 'contact', 'link', 'note', 'currency', 'pricing',
+      return data().keys().hasOnly(['name', 'contact', 'link', 'chatLink', 'note', 'currency', 'pricing',
           'defaultDurationMin', 'archived', 'createdAt'])
         && data().name is string && data().name.size() > 0 && data().name.size() <= 200
         && data().contact is string
         && data().get('link', '') is string
+        && data().get('chatLink', '') is string
         && data().note is string
         && data().currency == 'UAH'
         && data().pricing.type == 'perLesson'
@@ -96,6 +97,15 @@ service cloud.firestore {
     match /students/{id} {
       allow read, delete: if allowed();
       allow create, update: if allowed() && validStudent();
+    }
+
+    // The lesson reminder message and its emoji.
+    match /settings/reminder {
+      allow read, delete: if allowed();
+      allow create, update: if allowed()
+        && data().keys().hasOnly(['template', 'emojis'])
+        && data().template is string && data().template.size() <= 1000
+        && data().emojis is list && data().emojis.size() <= 50;
     }
 
     match /series/{id} {

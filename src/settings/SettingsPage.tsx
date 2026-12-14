@@ -3,6 +3,7 @@ import { Section } from '../components/Section';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccessSection } from './AccessSection';
 import { BackupSection } from './BackupSection';
+import { ReminderSection } from './ReminderSection';
 
 export function SettingsPage() {
   return (
@@ -16,6 +17,7 @@ export function SettingsPage() {
           <ThemeSwitch />
         </Stack>
       </Section>
+      <ReminderSection />
       <BackupSection />
       <AccessSection />
     </Stack>

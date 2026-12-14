@@ -22,6 +22,7 @@ export function StudentForm({ student, onClose }: Props) {
       name: student?.name ?? '',
       contact: student?.contact ?? '',
       link: student?.link ?? '',
+      chatLink: student?.chatLink ?? '',
       rate: student ? String(priceFor(student.pricing) / 100) : '',
       duration: student?.defaultDurationMin ?? 60,
       note: student?.note ?? '',
@@ -31,6 +32,8 @@ export function StudentForm({ student, onClose }: Props) {
         !value.trim() ? 'Enter a name' : value.length > 200 ? 'The name is too long' : null,
       link: (value) =>
         value.trim() && !webLink(value) ? 'Enter a web address, for example meet.google.com/abc' : null,
+      chatLink: (value) =>
+        value.trim() && !webLink(value) ? 'Enter a web address, for example t.me/username' : null,
       rate: (value) => (parseMoney(value) === null ? 'Enter an amount, for example 500' : null),
       duration: (value) =>
         Number.isInteger(value) && value > 0 ? null : 'Enter a duration in minutes',
@@ -42,6 +45,7 @@ export function StudentForm({ student, onClose }: Props) {
       name: values.name.trim(),
       contact: values.contact.trim(),
       link: webLink(values.link) ?? '',
+      chatLink: webLink(values.chatLink) ?? '',
       note: values.note.trim(),
       pricing: { type: 'perLesson', amountMinor: parseMoney(values.rate)! },
       defaultDurationMin: values.duration,
@@ -71,6 +75,13 @@ export function StudentForm({ student, onClose }: Props) {
             placeholder="https://meet.google.com/..."
             inputMode="url"
             {...form.getInputProps('link')}
+          />
+          <TextInput
+            label="Chat link"
+            description="Optional. Where to send reminders: a Telegram, Instagram or other chat address."
+            placeholder="https://t.me/..."
+            inputMode="url"
+            {...form.getInputProps('chatLink')}
           />
           <TextInput
             label="Rate per lesson, UAH"

@@ -6,10 +6,13 @@ import { useQueryData } from './useQueryData';
 
 const sentCollection = collection(db, 'remindersSent');
 
+// Must be one and the same function: useQueryData subscribes again when it changes.
+const toKey = (snapshot: { id: string }) => snapshot.id;
+
 /** Keys of the reminders already sent on a date. null while loading. */
 export function useSentKeys(date: string): Set<string> | null {
   const sent = useMemo(() => query(sentCollection, where('date', '==', date)), [date]);
-  const result = useQueryData(sent, (snapshot) => snapshot.id);
+  const result = useQueryData(sent, toKey);
   return useMemo(() => (result.data ? new Set(result.data) : null), [result.data]);
 }
 
